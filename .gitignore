@@ -1,0 +1,6 @@
+node_modules
+passwords.csv
+lib/seed.mjs
+.netlify
+*.mp4
+preview-*
