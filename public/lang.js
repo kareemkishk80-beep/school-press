@@ -121,7 +121,7 @@ const EN={
 "الإدارة":"Main office",
 "الصفحة ما فتحتش":"The page did not open",
 "حاول تاني":"Try again",
-"اختار مدرستك":"Choose your school",
+"اختر مدرستك":"Choose your school",
 "دخول الإدارة":"Main office sign-in",
 "اسم المستخدم":"Username",
 "كلمة المرور":"Password",
