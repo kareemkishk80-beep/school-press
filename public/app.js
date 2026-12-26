@@ -53,7 +53,7 @@ grid:'<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M3 10h18M3 1
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const STEPS=[['school',tr("المدرسة")],...SEC.map(q=>[q.ic,q.s]),['plus',tr("إضافات")],['send',tr("التسليم")]],XT=5,END=6;
 const get=p=>p.split('.').reduce((o,k)=>o[k],S),set=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,k)=>o[k],S)[l]=v};
-const url=id=>{const p=pics[id];return p?p.src||(p._u??=p.toDataURL('image/jpeg',.7)):''};
+const url=id=>{const p=pics[id];return p?p.src||(p._u=p._u||p.toDataURL('image/jpeg',.7)):''};
 const seg=(l,B,c='')=>`<div class="lab"><span>${l}</span><div class="seg ${c}" role="group" aria-label="${l}">${B.map(([z,i,x,on])=>`<button data-z="${z}" aria-pressed="${!!on}">${i?ic(i):''}${x}</button>`).join('')}</div></div>`;
 const inp=(p,l,ph='',t='text',x='')=>`<label>${l}<input id="f-${p}" data-p="${p}" type="${t}" dir="auto" value="${esc(get(p))}" placeholder="${esc(ph)}" ${x}></label>`;
 const area=(p,l,ph='',c='')=>`<label>${l}<textarea id="f-${p}" data-p="${p}" class="${c}" dir="auto" placeholder="${esc(ph)}">${esc(get(p))}</textarea></label>`;
@@ -213,7 +213,7 @@ function frames(){const s=!RO&&curS(),n=NOW.pages.findIndex(p=>p.sec===step-1),p
 function place(j,[x,y,w]){const p=curS()?.photos[j],b=FR[j],r=b._r;if(!p)return;const cl=v=>Math.min(1,Math.max(0,v)),q=asp(p.img);w=Math.min(CW,r.AH/q,Math.max(CW*.18,w));const h=w*q;let u=CW-w>1?cl((x-M)/(CW-w)):0;for(const z of[0,.5,1])if(Math.abs(u-z)<.02)u=z;p.x=+u.toFixed(4);p.y=+(r.AH-h>1?cl((y-r.Y0)/(r.AH-h)):0).toFixed(4);p.w=+(w/CW).toFixed(4);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>draw(b._n))}
 let ow=0;const ro=new ResizeObserver(()=>{const w=$('out').clientWidth;if(w&&w!==ow){ow=w;later()}});ro.observe($('out'));
 
-const fonts=()=>Promise.allSettled([`400 20px ${FB}`,`600 20px ${FB}`,`500 20px ${FH}`,`600 20px ${FH}`,`700 20px ${FH}`,`400 20px ${FE}`].flatMap(f=>[document.fonts.load(f,'جريدة'),document.fonts.load(f,'Ab1')]));
+const fonts=()=>Promise.race([new Promise(r=>setTimeout(r,8000)),Promise.allSettled([`400 20px ${FB}`,`600 20px ${FB}`,`500 20px ${FH}`,`600 20px ${FH}`,`700 20px ${FH}`,`400 20px ${FE}`].flatMap(f=>[document.fonts.load(f,'جريدة'),document.fonts.load(f,'Ab1')]))]);
 async function save(kind,b){b.disabled=true;say(tr("بنجهز الجريدة…"));const fn=[UI=='en'?S.nameEn||S.name:S.name,[S.school,S.branch].filter(Boolean).join(' '),mlab(S.month)].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g,' ');const dl=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
  try{await fonts();const P=best();if(kind=='pdf'){const D=new jspdf.jsPDF({unit:'mm',format:'a4'});for(let n=0;n<P.pages.length;n++){if(n)D.addPage();D.addImage(canv(P,n,2).toDataURL('image/jpeg',.93),'JPEG',0,0,210,297)}dl(D.output('blob'),fn+'.pdf')}
  else for(let n=0;n<P.pages.length;n++){dl(await new Promise(r=>canv(P,n,2).toBlob(r,'image/png')),`${fn} - ${tr("صفحة")} ${n+1}.png`);await new Promise(r=>setTimeout(r,400))}say(tr("الجريدة جاهزة."))}catch(e){console.error(e);say(tr("التنزيل ما كملش. جرّب تاني."))}b.disabled=false}
