@@ -4,7 +4,8 @@
 - Local copy: `node dev.mjs`, then http://localhost:8099. Checks: `node test-api.mjs` against a fresh `dev.mjs`.
 - Deploy: `npx netlify deploy --prod` with the repo folder as base. Data lives in Netlify Blobs, store `press`.
 - Issue flow: draft, submitted (locked), returned with notes or approved. `ix/<branch>/<month>/<issue>` feeds the admin's month board. Deadline: the 10th of the issue's month; later hand-ins are marked late, not blocked.
-- Editorial guidelines (sections, word and photo limits): `SEC` in `public/app.js`, checked again on submit by `SEC` in `lib/core.mjs`. Change both.
-- The newspaper is exactly those four pages: no cover, no extras. Every page carries the school and the month in its footer.
+- Three stories and a photo page. Only the headline of each story is required; text and photos are free. Steps open one after the other: `needs()` in `public/app.js`, checked again on submit by `full()` in `lib/core.mjs`.
+- One page per section, no cover and no extras. Long text or many photos continue on more pages.
+- Issue numbers follow the month: `FIRST` in `public/app.js` (number 4 is February 2027).
 - School names, logos and colours: `public/brand.js` and `public/brand/`.
-- Languages: `public/lang.js` (Arabic text is the key, English beside it) for the site. Every newspaper carries both: Arabic on the right, English on the left.
+- Languages: `public/lang.js` (Arabic text is the key, English beside it). The newspaper follows the language of the site, and both versions are stored in the same issue.
