@@ -127,7 +127,6 @@ const EN={
 "خليها 8 حروف على الأقل.":"Use at least 8 characters.",
 "ما اتحفظتش. جرّب تاني.":"Not saved. Try again.",
 "استنى لحد ما العدد يتحفظ.":"Wait until the issue is saved.",
-"ثواني…":"One moment…",
 "تراجع":"Undo",
 "خروج":"Sign out",
 "السابق":"Previous",
