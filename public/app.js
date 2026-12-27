@@ -26,7 +26,7 @@ async function api(m,p,b){const raw=b instanceof Blob,r=await fetch('/api/'+p,{m
 /* saving: one write at a time, newest state wins */
 let sent={},busy=null,dirty=false,wt;const mark=t=>$('saved').textContent=t;
 function later2(){dirty=true;mark(tr("بيتحفظ…"));clearTimeout(wt);wt=setTimeout(flush,900)}
-async function flush(){clearTimeout(wt);if(busy){await busy;return dirty?flush():undefined}if(!dirty||RO||!ID)return;dirty=false;busy=(async()=>{const j=JSON.stringify(S);if(sent.j!==j)sent={j,next:uid()};try{const thumb=canv(best(),0,.32).toDataURL('image/jpeg',.8);REV=(await api('PUT','issue/'+ID,{s:S,rev:REV,next:sent.next,thumb})).rev;if(!dirty)mark(tr("محفوظ"))}catch(e){dirty=true;
+async function flush(){clearTimeout(wt);if(busy){await busy;return dirty?flush():undefined}if(!dirty||RO||!ID)return;dirty=false;busy=(async()=>{const V={...S,seen},j=JSON.stringify(V);if(sent.j!==j)sent={j,next:uid()};try{const thumb=canv(best(),0,.32).toDataURL('image/jpeg',.8);REV=(await api('PUT','issue/'+ID,{s:V,rev:REV,next:sent.next,thumb})).rev;if(!dirty)mark(tr("محفوظ"))}catch(e){dirty=true;
  if(e.status==409){RO=true;mark(tr("مش محفوظ"));dlg(tr("<div><h2>العدد اتعدل من جهاز تاني</h2><p>افتح آخر نسخة عشان تكمل.</p><button class=\"go\" id=\"re\">افتح آخر نسخة</button></div>"));$('re').onclick=()=>{dirty=false;$('dlg').close();route()}}
  else if(e.status==423){dirty=false;mark('');route()}else if(e.status==401){mark(tr("مش محفوظ"));say(tr("سجّل الدخول تاني من صفحة جديدة، وبعدها ارجع هنا والحفظ هيكمل."));wt=setTimeout(flush,8000)}else{mark(tr("مفيش اتصال، هنحاول تاني"));wt=setTimeout(flush,5000)}}})();await busy;busy=null}
 addEventListener('beforeunload',e=>{if(dirty||busy){flush();e.preventDefault()}});
@@ -40,10 +40,10 @@ const get=p=>p.split('.').reduce((o,k)=>o[k],S),set=(p,v)=>{const k=p.split('.')
 const url=id=>{const p=pics[id];return p?p.src||(p._u=p._u||p.toDataURL('image/jpeg',.7)):''};
 
 /* what each section still needs */
-const has=l=>S.sec.some(s=>(s[l+'T']+s[l]).trim()),other=()=>UI=='en'?'ar':'en';
-/* the newspaper is in the language of the site. A finished one written only in the other language shows as written */
-const LG=()=>(RO||$('edit').hidden)&&!has(UI)&&has(other())?other():UI;
-const needs=i=>SEC[i].t&&!S.sec[i][LG()+'T'].trim()?[tr("اكتب العنوان")]:[];
+const has1=s=>(s.arT+s.ar+s.enT+s.en).trim();
+/* every story has an Arabic half and an English half. All the fixed words, on the site and on the newspaper, are in the language of the site */
+const LG=()=>UI,ORDER=()=>UI=='en'?['en','ar']:['ar','en'],inL=(l,k)=>l=='ar'?k=='T'?tr("العنوان بالعربي"):tr("النص بالعربي"):k=='T'?tr("العنوان بالإنجليزي"):tr("النص بالإنجليزي");
+const needs=i=>SEC[i].t?ORDER().filter(l=>!S.sec[i][l+'T'].trim()).map(l=>l=='ar'?tr("اكتب العنوان بالعربي"):tr("اكتب العنوان بالإنجليزي")):[];
 /* a step opens only when every step before it is done */
 const reach=()=>{const n=SEC.findIndex((q,i)=>needs(i).length);return n<0?END:n};
 const checks=()=>`<div class="req">${SEC.map((q,i)=>{const N=needs(i);return`<button data-z="s-${i}" class="${N.length?'':'yes'}">${ic(N.length?q.ic:'ok')}<span><b>${UI=='en'?q.en:q.ar}</b>${N.map(x=>`<small>${x}</small>`).join('')}</span></button>`}).join('')}</div>`;
@@ -54,15 +54,15 @@ const dueCard=(m,h='h1')=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5),en=UI=
  const u=en?(d==1?'day':'days'):d>10?'يومًا':d>2?'أيام':d==2?'يومان':'يوم';
  return`<div class="dl${d<8?' hot':''}"><div class="ring" style="--p:${Math.max(0,Math.min(100,d/30*100))}%"><span>${d<1?ic('send'):`<b>${d}</b><small>${u}</small>`}</span></div><div><${h}>${t}</${h}><p>${s}</p></div></div>`};
 const dueLine=m=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5);return`${tr("آخر موعد للتسليم")}: ${new Intl.DateTimeFormat(LOC(UI),{day:'numeric',month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,DUE))} · ${d>0?`${tr("الأيام الباقية")}: ${d}`:tr("الموعد عدّى")}`};
-const secForm=i=>{const s=S.sec[i],q=SEC[i],P=s.photos,b='sec.'+i,d=UI=='en'?'ltr':'rtl';
- return`<div class="sh"><h2>${UI=='en'?q.en:q.ar}</h2><p>${q.hint}</p></div>`+(has(UI)||!has(other())?'':`<p class="alt">${tr("العدد ده مكتوب بالإنجليزي. غيّر اللغة عشان تشوفه.")}</p>`)
- +(q.t?`<label><span>${tr("العنوان")} <em>${tr("إجباري")}</em></span><input type="text" id="f-${b}.${UI}T" data-p="${b}.${UI}T" dir="${d}" required value="${esc(s[UI+'T'])}"></label><label>${tr("النص")}<textarea class="big" id="f-${b}.${UI}" data-p="${b}.${UI}" dir="${d}">${esc(s[UI])}</textarea></label>`:'')
+const secForm=i=>{const s=S.sec[i],q=SEC[i],P=s.photos,b='sec.'+i;
+ return`<div class="sh"><h2>${UI=='en'?q.en:q.ar}</h2><p>${q.hint}</p></div>`
+ +(q.t?ORDER().map(l=>`<label><span>${inL(l,'T')} <em>${tr("إجباري")}</em></span><input type="text" id="f-${b}.${l}T" data-p="${b}.${l}T" dir="${l=='ar'?'rtl':'ltr'}" lang="${l}" required value="${esc(s[l+'T'])}"></label><label>${inL(l,'')}<textarea class="big" id="f-${b}.${l}" data-p="${b}.${l}" dir="${l=='ar'?'rtl':'ltr'}" lang="${l}">${esc(s[l])}</textarea></label>`).join(''):'')
  +`<div class="lab"><span>${tr("الصور")} (${tr("اختياري")}) · <bdi dir="ltr">${P.length} / ${q.max}</bdi></span>${P.length<q.max?`<div class="pick low">${ic('pic')}${q.max>1?tr("أضف صور"):tr("أضف صورة")}<input type="file" accept="image/*" ${q.max>1?'multiple':''} id="u-${b}" data-u="${b}" aria-label="${tr("أضف صور")}"></div>`:''}<div class="grid">${P.map((p,j)=>`<div class="has"><img src="${url(p.img)}" alt=""><button class="x" data-a="delP" data-i="${j}" aria-label="${tr("حذف الصورة")}">${ic('x')}</button>${j?`<button class="x mv" data-a="upP" data-i="${j}" aria-label="${tr("قدّم الصورة")}" title="${tr("قدّم الصورة")}">${ic('mv')}</button>`:''}<input id="f-${b}.photos.${j}.cap" data-p="${b}.photos.${j}.cap" type="text" dir="auto" value="${esc(p.cap)}" placeholder="${tr("وصف")}" aria-label="${tr("وصف الصورة")}"></div>`).join('')}</div></div>`};
 const PG=n=>n<END?secForm(n)
  :`<div class="sh"><h2>${tr("التسليم")}</h2><p>${dueLine(S.month)}</p></div>`+checks()+`<label>${FLOW.status=='returned'?tr("إيه اللي اتعدل؟"):tr("رسالة للإدارة")}<textarea id="reply" placeholder="${tr("اختياري")}"></textarea></label><div class="end"><button class="go" data-z="send" ${ready()?'':'disabled'}>${ic('send')}${FLOW.status=='returned'?tr("تسليم التعديل"):tr("تسليم الجريدة")}</button>${ready()?'':`<p>${tr("كمّل الناقص فوق عشان تقدر تسلّم.")}</p>`}</div>`;
 const ready=()=>SEC.every((q,i)=>!needs(i).length);
 const curS=()=>step<END?S.sec[step]:null;
-function navs(){const m=reach();$('nav').innerHTML=STEPS.map(([k,t],i)=>{const ok=i<END&&i<=Math.max(step,seen)&&!needs(i).length;return`<button data-n="${i}" class="${ok?'done':''}" ${i>m?'aria-disabled="true"':''} ${i==step?'aria-current="step"':''}>${ic(ok?'ok':k)}${t}</button>`}).join('')}
+function navs(){const m=Math.min(reach(),seen);$('nav').innerHTML=STEPS.map(([k,t],i)=>{const ok=i<END&&i<=Math.max(step,seen)&&!needs(i).length;return`<button data-n="${i}" class="${ok?'done':''}" ${i>m?'aria-disabled="true"':''} ${i==step?'aria-current="step"':''}>${ic(ok?'ok':k)}${t}</button>`}).join('')}
 function form(){$('edit').dataset.s=RO?'end':step==END?'end':step;$('edit').classList.toggle('ro',RO);$('nav').hidden=RO;document.querySelector('.foot').hidden=RO;$('note').hidden=RO||FLOW.status!='returned';if(RO)return panel();
  const nt=FLOW.notes.filter(n=>n.act=='return').at(-1);if(nt)$('note').innerHTML=`<b>${tr("ملاحظات الإدارة")}</b><p>${esc(nt.text)}</p>`;
  navs();$('f').innerHTML=PG(step);$('prev').disabled=!step;$('next').hidden=step==END}
@@ -71,9 +71,10 @@ function dark(c){let v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));const L=()=>v
 
 function commit(re){const j=JSON.stringify(S);if(j!==last){hist.push(last);if(hist.length>80)hist.shift();last=j;later2()}$('undo').disabled=!hist.length;if(re){const f=document.activeElement?.closest?.('#f [data-z]')?.dataset.z;form();if(f)$('f').querySelector(`[data-z="${f}"]`)?.focus({preventScroll:true})}later()}
 let ct,lt;const later=()=>{clearTimeout(lt);lt=setTimeout(draw,120)};
+/* the furthest step opened so far. Only the Next button opens a new one */
 let seen=0;
-const go=n=>{const m=reach();if(n>m){if(step!=m)go(m);say(tr("اكتب العنوان الأول عشان تكمل للمرحلة اللي بعدها."));$('f').querySelector('[required]')?.focus();return}step=Math.max(0,Math.min(END,n));seen=Math.max(seen,step);form();scrollTo(0,0);$('side').scrollTop=0;later()};
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);
+const go=(n,next)=>{const r=reach(),m=next?r:Math.min(r,seen);if(n>m){if(r>seen||r==END)return say(tr("اضغط التالي عشان تكمل."));if(step!=r)go(r);say(tr("اكتب العنوان بالعربي والإنجليزي عشان تكمل للمرحلة اللي بعدها."));[...$('f').querySelectorAll('[required]')].find(x=>!x.value.trim())?.focus();return}step=Math.max(0,Math.min(END,n));if(step>seen){seen=step;later2()}form();scrollTo(0,0);$('side').scrollTop=0;later()};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1,1);
 $('f').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;set(p,e.target.value);later();clearTimeout(ct);ct=setTimeout(()=>{commit();if(!RO&&!$('edit').hidden)navs()},500)});
 $('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.a)return;const{a}=b.dataset,i=+b.dataset.i;
  if(a=='pdf'||a=='png')return save(a,b);
@@ -101,44 +102,53 @@ const wrap=(t,f,w)=>run(paras(t),{a:0,b:0},999,f,()=>[0,w]);
 function balW(t,f,w){let L=wrap(t,f,w),q=w;if(L.length<2)return w;for(let k=w*.96;k>w*.55&&L.at(-1).w<k*.6;k-=w*.04){const N=wrap(t,f,k);if(N.length!==L.length)break;L=N;q=k}return q}
 const bal=(t,f,w)=>wrap(t,f,balW(t,f,w));
 function img(g,id,x,y,w,h,pos=.5){const p=pics[id];if(!p)return;const pw=p.naturalWidth||p.width,ph=p.naturalHeight||p.height,k=Math.max(w/pw,h/ph),sw=w/k,sh=h/k;g.drawImage(p,(pw-sw)/2,(ph-sh)*pos,sw,sh,x,y,w,h)}
-const asp=id=>{const p=pics[id];return p?Math.min(1.6,Math.max(.4,(p.naturalHeight||p.height)/(p.naturalWidth||p.width))):.66};
+const asp=id=>{const p=pics[id];return p?(p.naturalHeight||p.height)/(p.naturalWidth||p.width):.66};
 /* the four-point star comes from the Britus mark */
 const orn=(g,x,y,r)=>{g.fillStyle=GOLD;g.beginPath();g.moveTo(x,y-r);g.arc(x+r,y-r,r,Math.PI,Math.PI/2,true);g.arc(x+r,y+r,r,-Math.PI/2,Math.PI,true);g.arc(x-r,y+r,r,0,-Math.PI/2,true);g.arc(x-r,y-r,r,Math.PI/2,0,true);g.fill()};
 const rule=(g,x,y,w)=>{const c=x+w/2;hair(g,x,y,w/2-26);hair(g,c+26,y,w/2-26);orn(g,c,y+.75,11)};
 
-const HG=46,HW=(CW-HG*2)/2,hits=(R,y0,y1)=>R.filter(r=>y1>r.y-6&&y0<r.y+r.h+10);
-/* a column that goes around photos: every line takes the widest room left beside them */
-const room=(x0,x1,y,lh,fs,R)=>i=>{let S0=[[x0,x1]];for(const r of hits(R,y+i*lh+lh*.12,y+i*lh+lh*.88))S0=S0.flatMap(([a,b])=>r.x-24>=b||r.x+r.w+24<=a?[[a,b]]:[[a,r.x-24],[r.x+r.w+24,b]]).filter(([a,b])=>b>a);const m=S0.sort((p,q)=>q[1]-q[0]-p[1]+p[0])[0];return m&&m[1]-m[0]>=Math.min(x1-x0,Math.max(130,fs*6.5))?m:null};
+const HG=46,HW=(CW-HG*2)/2;
 const put=(L,y,lh,f,c,fs,ar,just)=>L.map(l=>{const n=l.t.split(' ').length-1,w=l.r-l.l;return{t:l.t,x:ar?l.r:l.l,y:y+l.i*lh+lh*.74,f,c,ar,ws:just&&ar&&!l.end&&n>0&&w>fs*12?(w-l.w)/n:0}});
 /* body text from y down, going around the photos in R, then on to as many pages as it needs. The last page has even columns */
-function flow(b,fs,lh,f,y,R,ar,two,bot){const X=M+CW,out=[];let P=paras(b),st={a:0,b:0};
- while(st.a<P.length&&out.length<200){const C=R.length||!two?[[M,X]]:ar?[[X-HW,X],[M,M+HW]]:[[M,M+HW],[X-HW,X]],max=Math.max(0,Math.floor((bot-y)/lh));
-  const fill=n=>{const Q=P.map(p=>p.slice()),s={...st};return{Q,s,L:C.map(c=>run(Q,s,n,f,room(c[0],c[1],y,lh,fs,R)))}};let v=fill(max);
+function flow(P,st,fs,lh,f,y,ar,two,bot){const X=M+CW,out=[];
+ while(st.a<P.length&&out.length<200){const C=!two?[[M,X]]:ar?[[X-HW,X],[M,M+HW]]:[[M,M+HW],[X-HW,X]],max=Math.max(0,Math.floor((bot-y)/lh));
+  const fill=n=>{const Q=P.map(p=>p.slice()),s={...st};return{Q,s,L:C.map(c=>run(Q,s,n,f,()=>c))}};let v=fill(max);
   if(v.s.a>=P.length&&C.length>1)for(let n=Math.max(1,Math.ceil(v.L.flat().length/2));n<max;n++){const u=fill(n);if(u.s.a>=P.length){v=u;break}}
-  P=v.Q;st=v.s;const L=v.L.flat();out.push({L:put(L,y,lh,f,INK,fs,ar,1),end:L.length?y+(Math.max(...L.map(l=>l.i))+1)*lh:y,bar:v.L[1]?.length?y:0});y=TOP;R=[]}
+  P=v.Q;st=v.s;const L=v.L.flat();out.push({L:put(L,y,lh,f,INK,fs,ar,1),end:L.length?y+(Math.max(...L.map(l=>l.i))+1)*lh:y,bar:v.L[1]?.length?y:0});y=TOP}
  return out}
-/* a story: headline, then text */
-function tell(s,l,fs,y,R,bot){const ar=l=='ar',no=!s[l+'T'].trim(),t=no?ar?'العنوان':'Headline':s[l+'T'],b=s[l],ts=fs*(ar?2.5:2.2),tl=ts*1.06,tf=`600 ${ts}px ${FH}`,x0=M,x1=M+CW,w=R.length?HW:CW,q=balW(t,tf,w);
- const TL=run(paras(t),{a:0,b:0},60,tf,R.length?room(x0,x1,y,tl,fs,R):()=>ar?[x1-q,x1]:[x0,x0+q]),ty=y+(TL.length?(TL.at(-1).i+1)*tl:0)+fs*.6,G=flow(b,fs,Math.round(fs*1.76),`400 ${ar?fs:fs*.96}px ${FB}`,ty,R,ar,words(b)>70,bot);
- if(!G.length)G.push({L:[],end:ty});G[0].L.unshift(...put(TL,y,tl,tf,no?PALE:A(),ts,ar));return G}
+/* a story: Arabic on the right half, English on the left, each with its headline. The longer one goes on to the next page.
+   An older story that has only one language takes the whole width */
+function tell(s,fs,y,bot){const X=M+CW,lh=Math.round(fs*1.76),full=['ar','en'].filter(l=>(s[l+'T']+s[l]).trim()),use=full.length==1&&RO?full:['ar','en'],one=use.length<2,out=[];
+ const V=use.map(l=>{const ar=l=='ar',no=!s[l+'T'].trim(),t=no?RO?'':inL(l,'T'):s[l+'T'],ts=fs*(ar?2.1:1.8),tl=ts*1.1,tf=`600 ${ts}px ${FH}`,w=one?CW:HW,c=ar?[X-w,X]:[M,M+w],q=balW(t,tf,w),TL=run(paras(t),{a:0,b:0},60,tf,()=>ar?[X-q,X]:[M,M+q]);
+  return{ar,c,f:`400 ${ar?fs:fs*.96}px ${FB}`,P:paras(s[l]),st:{a:0,b:0},n:words(s[l]),T:put(TL,y,tl,tf,no?PALE:A(),ts,ar),h:TL.length?(TL.at(-1).i+1)*tl+fs*.6:0}});
+ const ty=y+Math.max(...V.map(v=>v.h));
+ if(one){const v=V[0],G=flow(v.P,v.st,fs,lh,v.f,ty,v.ar,v.n>70,bot);if(!G.length)G.push({L:[],end:ty});G[0].L.unshift(...v.T);return G}
+ out.push({L:V.flatMap(v=>v.T),end:ty,bar:y});let at=ty,left=V.filter(v=>v.st.a<v.P.length);
+ while(left.length&&out.length<200){if(out.length>1||at==TOP){if(left.length==1){const v=left[0];out.push(...flow(v.P,v.st,fs,lh,v.f,TOP,v.ar,1,bot));break}out.push({L:[],end:TOP,bar:TOP})}
+  const G=out.at(-1);for(const v of left){const L=run(v.P,v.st,Math.max(0,Math.floor((bot-at)/lh)),v.f,()=>v.c);G.L.push(...put(L,at,lh,v.f,INK,fs,v.ar,1));if(L.length)G.end=Math.max(G.end,at+(L.at(-1).i+1)*lh)}
+  at=TOP;left=left.filter(v=>v.st.a<v.P.length)}
+ return out}
+/* empty frames for a section that has nothing yet */
 function boxes(n,x,y,w,h){const g=16,r=(a,b,c,d)=>({x:x+a,y:y+b,w:c,h:d}),v=(w-g)/2;if(n<2)return[r(0,0,w,h)];if(n==2)return[r(v+g,0,v,h),r(0,0,v,h)];const u=(h-g)/2;if(n==3){const b=w*.62,s=w-b-g;return[r(s+g,0,b,h),r(0,0,s,u),r(0,u+g,s,u)]}if(n==4)return[r(v+g,0,v,u),r(0,0,v,u),r(v+g,u+g,v,u),r(0,u+g,v,u)];
  const a=h*.56,l=h-a-g,c=n-3,t=(w-(c-1)*g)/c;return[...boxes(3,x,y,w,a),...Array.from({length:c},(_,k)=>r((c-1-k)*(t+g),a+g,t,l))]}
-/* photos on a page of their own: one or two keep their width, more make a mosaic */
-const wall=P=>{const n=P.length,AH=BOT-8-TOP;if(n>2)return boxes(n,M,TOP,CW,AH);const g=16,h=(AH-g*(n-1))/n;let y=TOP;return P.map(p=>{const k=Math.min(h,CW*asp(p.img)),b={x:M,y,w:CW,h:k};y+=k+g;return b})};
+/* whole photos, never cut: rows that keep every photo's own shape. All ways to break them into rows are tried and the largest, most even one wins */
+function fit(P,y,max,ar){const g=16,n=P.length,A=P.map(p=>asp(p.img));let best={s:-1};
+ for(let b=0;b<1<<(n-1);b++){const rows=[[0]];for(let i=1;i<n;i++)b>>(i-1)&1?rows.push([i]):rows.at(-1).push(i);
+  const hs=rows.map(q=>(CW-g*(q.length-1))/q.reduce((t,i)=>t+1/A[i],0)),sum=hs.reduce((t,h)=>t+h,0),gaps=g*(rows.length-1),k=Math.min(1,(max-gaps)/sum),ar1=rows.flatMap((q,j)=>q.map(i=>(hs[j]*k)**2/A[i])),all=ar1.reduce((t,v)=>t+v,0),s=all*(Math.min(...ar1)/(all/n))**.35;if(s>best.s)best={s,rows,hs,k,h:sum*k+gaps}}
+ const R=[];let t=y;best.rows.forEach((q,j)=>{const h=best.hs[j]*best.k,w=q.map(i=>h/A[i]),tw=w.reduce((a,v)=>a+v,0)+g*(q.length-1);let x=M+(CW-tw)/2;(ar?[...q].reverse():q).forEach(i=>{R[i]={x,y:t,w:h/A[i],h};x+=h/A[i]+g});t+=h+g});return{R,h:best.h}}
+const wall=(P,ar)=>fit(P,TOP,BOT-8-TOP,ar).R;
 const TOP=320,share=(P,m)=>{const k=Math.ceil(P.length/m),o=[];for(let i=0,j=0;j<k;j++){const n=Math.ceil((P.length-i)/(k-j));o.push(P.slice(i,i+n));i+=n}return o};
 /* one section: a page of its own, with more pages only when the text or the photos need them */
-function secPages(i,edit){const q=SEC[i],s=S.sec[i],l=LG(),P=s.photos,Y1=BOT-8,AH=Y1-TOP,pos=i==1?.2:.5,blank=edit&&!P.length&&!s[l].trim()&&!(q.t&&s[l+'T'].trim()),out=[];
+function secPages(i,edit){const q=SEC[i],s=S.sec[i],l=LG(),P=s.photos,Y1=BOT-8,AH=Y1-TOP,pos=i==1?.2:.5,blank=edit&&!P.length&&!has1(s),out=[];
  const add=(X,R,ps)=>out.push({sec:i,draw(g){const c=W/2,y=150,t=q[l],f=l=='ar'?`600 76px ${FH}`:`600 60px ${FH}`,h=mw(t,f)/2+34;T(g,t,c,y+62,f,Z(),'center');hair(g,M,y+42,CW/2-h);hair(g,c+h,y+42,CW/2-h);orn(g,c-h,y+42.75,9);orn(g,c+h,y+42.75,9);
   R.forEach((r,j)=>{if(ps[j])return shot(g,ps[j],r,pos);g.fillStyle='#f6f4ef';g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle='#ddd7ca';g.lineWidth=2;g.setLineDash([10,9]);g.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);g.setLineDash([]);T(g,l=='ar'?'صورة':'Photo',r.x+r.w/2,r.y+r.h/2+8,`400 24px ${FB}`,PALE,'center')});
   if(X){if(X.bar){g.fillStyle='#e6e1d7';g.fillRect(c-.75,X.bar+8,1.5,X.end-X.bar-8)}for(const k of X.L){if(k.ws&&'wordSpacing'in g)g.wordSpacing=k.ws.toFixed(2)+'px';T(g,k.t,k.x,k.y,k.f,k.c,k.ar?'right':'left');if('wordSpacing'in g)g.wordSpacing='0px'}}}});
- if(!q.t){if(P.length)share(P,6).forEach(v=>add(null,wall(v),v));else if(blank)add(null,boxes(6,M,TOP,CW,AH),[]);return out}
+ if(!q.t){if(P.length)share(P,6).forEach(v=>add(null,wall(v,l=='ar'),v));else if(blank)add(null,boxes(6,M,TOP,CW,AH),[]);return out}
  const now=P.slice(0,6),n=blank?2:now.length;let G=null,R=[];
- /* one face: the text runs beside the photo, then under it */
- if(i==1&&n==1&&!blank){out:for(const k of[1.4,1.15,.9])for(let fs=34;fs>=20;fs-=2){R=[{x:l=='ar'?M+CW-HW:M,y:TOP+4,w:HW,h:HW*k}];G=tell(s,l,fs,TOP,R,Y1);if(G.length<2)break out}}
- else{const best=n==1?600:n==2?480:n<5?620:760,max=n<3?760:860,size=fs=>{const v=tell(s,l,fs,0,[],1e7)[0];return v.end};let fs=0,ph=0;
-  if(size(20)<=AH-(n?best*.45+34:0))out:for(const k of n?[1,.8,.6,.45]:[0])for(fs=34;fs>=20;fs--){ph=AH-size(fs)-34;if(n?ph>=best*k:ph>=-34)break out}else{fs=22;ph=best*.75}
-  if(n){ph=Math.min(max,ph);R=boxes(n,M,TOP,CW,ph)}G=tell(s,l,fs,TOP+(n?ph+34:0),[],Y1)}
- G.forEach((X,k)=>add(X,k?[]:R,k?[]:now));if(P.length>6)share(P.slice(6),6).forEach(v=>add(null,wall(v),v));return out}
+ {const max=n<3?760:860,best=now.length?fit(now,TOP,max).h:n?480:0,size=fs=>{const v=tell(s,fs,0,1e7)[0];return v.end};let fs=0,ph=0;
+  if(size(20)<=AH-(n?best*.45+34:0)){let top=-1;for(let v=34;v>=20;v--){const h=AH-size(v)-34;if(h<(n?best*.45:-34))continue;/* the best balance of photo size and letter size */const m=n?Math.min(1,h/best)**.6*Math.min(1,v/28)**1.3:v;if(m>top){top=m;fs=v;ph=h}}}else{fs=22;ph=best*.75}
+  if(n){ph=Math.min(best,ph);if(now.length){const v=fit(now,TOP,ph,l=='ar');R=v.R;ph=v.h}else R=boxes(n,M,TOP,CW,ph)}G=tell(s,fs,TOP+(n?ph+34:0),Y1)}
+ G.forEach((X,k)=>add(X,k?[]:R,k?[]:now));if(P.length>6)share(P.slice(6),6).forEach(v=>add(null,wall(v,l=='ar'),v));return out}
 function shot(g,p,{x,y,w,h},pos){img(g,p.img,x,y,w,h,pos);if(!p.cap)return;const cf=`600 19px ${FB}`;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const q=g.createLinearGradient(0,y+h-84,0,y+h);q.addColorStop(0,'#0000');q.addColorStop(1,'#000b');g.fillStyle=q;g.fillRect(x,y+h-84,w,84);const l=wrap(p.cap,cf,w-36),t=l[0].t+(l.length>1?'…':'');T(g,t,isAr(t)?x+w-18:x+18,y+h-16,cf,'#fff',isAr(t)?'right':'left');g.restore()}
 
 const mon=(m,l)=>new Intl.DateTimeFormat(LOC(l),{month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,15)),mlab=m=>/^\d{4}-\d\d$/.test(m)?mon(m,UI):'';
@@ -197,7 +207,7 @@ async function issues(){const L=await api('GET','issues');show('home');const H=$
 async function openIssue(id,b,done){const q=b?'?branch='+b:'',r=await api('GET','issue/'+id+q);await brand(b||ME.u);const e=empty();FLOW=r.flow;ID=id;REV=r.rev;RO=!!ME.admin;S={...e,issue:r.s.issue,month:r.s.month,sec:secs(r.s.sec)};
  await Promise.all(used(S).filter(i=>!pics[i]).map(i=>loadPic(i,'/api/img/'+encodeURIComponent(i)+q)));last=JSON.stringify(S);hist=[];dirty=false;$('undo').disabled=true;wc.clear();$('back').textContent=RO?tr("رجوع"):tr("أعدادي");
  $('back').onclick=()=>{clearTimeout(ct);if(!RO&&!$('edit').hidden&&JSON.stringify(S)!==last)commit();go2(RO?'#m-'+S.month:'#')};if(!RO&&(done||['submitted','approved'].includes(FLOW.status)))return finished();
- step=seen=0;if(!RO)seen=reach();scrollTo(0,0);show('edit');if(!RO)mark(tr("محفوظ"));form();draw()}
+ step=0;seen=RO||(r.flow?.status||'draft')!='draft'?END:r.s.seen??S.sec.reduce((m,s,i)=>s.photos.length||has1(s)?i:m,0);scrollTo(0,0);show('edit');if(!RO)mark(tr("محفوظ"));form();draw()}
 
 /* hand in, then the school's own download page */
 async function send(){clearTimeout(ct);if(JSON.stringify(S)!==last)commit();if(!ready())return go(END);const text=$('reply')?.value||'';
@@ -217,7 +227,7 @@ async function board(d){M0=d||nowM();const w=await api('GET','admin/month?d='+M0
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-lang]'))return;clearTimeout(ct);if(ID&&!RO&&!$('edit').hidden&&JSON.stringify(S)!==last)commit();await flush();if(dirty&&!RO)return say(tr("استنى لحد ما العدد يتحفظ."));try{localStorage.lang=UI=='en'?'ar':'en'}catch{}location.reload()});
 $('lg').textContent=UI=='en'?'عربي':'English';
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME?.admin&&!$('home').hidden&&!$('dlg').open)route()});
-function panel(){const s=FLOW.status,can=s=='submitted';$('f').innerHTML=`<img class="lock" src="${BR.lock}" alt="${esc(BR.school+' '+BR.sub)}"><div><h2>${esc(iname(S.issue))}</h2><p>${esc(mlab(S.month))}</p></div><div class="chips">${chip(FLOW)}${FLOW.first?late({first:FLOW.first,month:S.month}):''}</div><div class="req sm">${SEC.map((q,i)=>{const N=needs(i),s=S.sec[i];return`<div class="${N.length?'':'yes'}">${ic(N.length?q.ic:'ok')}<span><b>${UI=='en'?q.en:q.ar}</b>${N.length?N.map(x=>`<small>${x}</small>`).join(''):`<small>${q.t?`${words(s[LG()])} ${tr("كلمة")} · `:''}${s.photos.length} ${tr("صور")}</small>`}</span></div>`}).join('')}</div>${thread()}${can||s=='approved'?`<label>${tr("ملاحظات للفرع")}<textarea id="nt" class="big" maxlength="4000"></textarea></label><div class="end">${can?`<button class="go" data-v="approve">${ic('ok')}${tr("اعتماد")}</button>`:''}<button class="warn" data-v="return">${ic('send')}${tr("رجّعه للفرع بالملاحظات")}</button></div>`:`<p>${s=='returned'?tr("في انتظار تعديل الفرع."):tr("الفرع لسه بيكتب.")}</p>`}<div class="bar"><button class="txt" data-a="pdf">${tr("تنزيل")} PDF</button><button class="txt" data-a="png">${tr("تنزيل صور")}</button></div>`;
+function panel(){const s=FLOW.status,can=s=='submitted';$('f').innerHTML=`<img class="lock" src="${BR.lock}" alt="${esc(BR.school+' '+BR.sub)}"><div><h2>${esc(iname(S.issue))}</h2><p>${esc(mlab(S.month))}</p></div><div class="chips">${chip(FLOW)}${FLOW.first?late({first:FLOW.first,month:S.month}):''}</div><div class="req sm">${SEC.map((q,i)=>{const N=needs(i),s=S.sec[i];return`<div class="${N.length?'':'yes'}">${ic(N.length?q.ic:'ok')}<span><b>${UI=='en'?q.en:q.ar}</b>${N.length?N.map(x=>`<small>${x}</small>`).join(''):`<small>${q.t?`${words(s.ar)} ${tr("كلمة عربي")} · ${words(s.en)} ${tr("كلمة إنجليزي")} · `:''}${s.photos.length} ${tr("صور")}</small>`}</span></div>`}).join('')}</div>${thread()}${can||s=='approved'?`<label>${tr("ملاحظات للفرع")}<textarea id="nt" class="big" maxlength="4000"></textarea></label><div class="end">${can?`<button class="go" data-v="approve">${ic('ok')}${tr("اعتماد")}</button>`:''}<button class="warn" data-v="return">${ic('send')}${tr("رجّعه للفرع بالملاحظات")}</button></div>`:`<p>${s=='returned'?tr("في انتظار تعديل الفرع."):tr("الفرع لسه بيكتب.")}</p>`}<div class="bar"><button class="txt" data-a="pdf">${tr("تنزيل")} PDF</button><button class="txt" data-a="png">${tr("تنزيل صور")}</button></div>`;
  $('f').onclick=async e=>{const b=e.target.closest('[data-v]');if(!b||!RO)return;const act=b.dataset.v,text=$('nt').value.trim();if(act=='return'&&!text){$('nt').focus();return say(tr("اكتب الملاحظات الأول."))}b.disabled=true;try{FLOW=(await api('POST','admin/review',{u:location.hash.match(/branch\d+$/)[0],id:ID,act,text})).flow;form();say(act=='approve'?tr("العدد اتعتمد."):tr("الملاحظات وصلت للفرع."))}catch(x){b.disabled=false;x.status==409?(say(tr("الفرع غيّر حالة العدد. ده آخر وضع.")),route()):say(tr("ما اتبعتش. جرّب تاني."))}}}
 async function users(){show('home');$('home').innerHTML=`<div class="head"><h1>${tr("الحسابات")}</h1><button data-back>${tr("الجرايد")}</button></div><div class="acc">${Object.keys(BRANDS).map(u=>`<div class="br"><img src="${BRANDS[u].lock}" alt="${esc(full(u))}"><code>${u}</code><a class="b" href="#in-${u}" data-link="${u}">${tr("نسخ رابط الدخول")}</a><button data-r="${u}">${tr("باسورد جديد")}</button></div>`).join('')}</div>`;
  $('home').onclick=async e=>{const l=e.target.closest('[data-link]');if(l){e.preventDefault();const t=location.origin+'/#in-'+l.dataset.link;try{await navigator.clipboard.writeText(t);say(tr("الرابط اتنسخ."))}catch{say(t)}return}const d=e.target.closest('button')?.dataset;if(!d)return;if('back'in d)return go2('#');
