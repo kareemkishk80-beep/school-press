@@ -1,11 +1,11 @@
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-/* the four fixed sections. t = has a story: its headline is required, the text and photos are free. lib/core.mjs checks the same thing */
+/* the four fixed sections. t = has a story: its headline is required, the text and photos are optional. max = photos from the editorial guidelines. lib/core.mjs checks the same thing */
 const SEC=[
-{ic:'star',s:tr("التميز"),ar:'نافذة على التميز',en:'A Glimpse of Excellence',t:1,hint:tr("مبادرة، مشروع، إنجاز أو قصة تميز مدرسية")},
-{ic:'face',s:tr("وجه ملهم"),ar:'وجه ملهم',en:'Face of Inspiration',t:1,hint:tr("شخصية مميزة من الطلاب أو المعلمين أو الموظفين أو القيادات")},
-{ic:'award',s:tr("الشرف"),ar:'قاعة الشرف',en:'Hall of Honor',t:1,hint:tr("جوائز، تكريمات، بطولات، شهادات أو إنجازات مميزة")},
-{ic:'pic',s:tr("لحظات"),ar:'لحظات من مدارسنا',en:'Highlights from Our Campuses',t:0,hint:tr("صور فقط، من غير كلام")}];
+{ic:'star',s:tr("التميز"),ar:'نافذة على التميز',en:'A Glimpse of Excellence',t:1,max:2,hint:tr("مبادرة، مشروع، إنجاز أو قصة تميز مدرسية")},
+{ic:'face',s:tr("وجه ملهم"),ar:'وجه ملهم',en:'Face of Inspiration',t:1,max:1,hint:tr("شخصية مميزة من الطلاب أو المعلمين أو الموظفين أو القيادات")},
+{ic:'award',s:tr("الشرف"),ar:'قاعة الشرف',en:'Hall of Honor',t:1,max:4,hint:tr("جوائز، تكريمات، بطولات، شهادات أو إنجازات مميزة")},
+{ic:'pic',s:tr("لحظات"),ar:'لحظات من مدارسنا',en:'Highlights from Our Campuses',t:0,max:6,hint:tr("صور فقط، من غير كلام")}];
 /* the first issue made here is number 4, February 2027. Each month after it adds one */
 const DUE=10,FIRST={m:'2027-02',n:4};
 const isAr=t=>/[\u0600-\u06FF]/.test(t),words=t=>String(t||'').split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x)).length;
@@ -57,7 +57,7 @@ const dueLine=m=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5);return`${tr("آ
 const secForm=i=>{const s=S.sec[i],q=SEC[i],P=s.photos,b='sec.'+i,d=UI=='en'?'ltr':'rtl';
  return`<div class="sh"><h2>${UI=='en'?q.en:q.ar}</h2><p>${q.hint}</p></div>`+(has(UI)||!has(other())?'':`<p class="alt">${tr("العدد ده مكتوب بالإنجليزي. غيّر اللغة عشان تشوفه.")}</p>`)
  +(q.t?`<label><span>${tr("العنوان")} <em>${tr("إجباري")}</em></span><input type="text" id="f-${b}.${UI}T" data-p="${b}.${UI}T" dir="${d}" required value="${esc(s[UI+'T'])}"></label><label>${tr("النص")}<textarea class="big" id="f-${b}.${UI}" data-p="${b}.${UI}" dir="${d}">${esc(s[UI])}</textarea></label>`:'')
- +`<div class="lab"><span>${tr("الصور")} (${tr("اختياري")})</span><div class="pick low">${ic('pic')}${tr("أضف صور")}<input type="file" accept="image/*" multiple id="u-${b}" data-u="${b}" aria-label="${tr("أضف صور")}"></div><div class="grid">${P.map((p,j)=>`<div class="has"><img src="${url(p.img)}" alt=""><button class="x" data-a="delP" data-i="${j}" aria-label="${tr("حذف الصورة")}">${ic('x')}</button>${j?`<button class="x mv" data-a="upP" data-i="${j}" aria-label="${tr("قدّم الصورة")}" title="${tr("قدّم الصورة")}">${ic('mv')}</button>`:''}<input id="f-${b}.photos.${j}.cap" data-p="${b}.photos.${j}.cap" type="text" dir="auto" value="${esc(p.cap)}" placeholder="${tr("وصف")}" aria-label="${tr("وصف الصورة")}"></div>`).join('')}</div></div>`};
+ +`<div class="lab"><span>${tr("الصور")} (${tr("اختياري")}) · <bdi dir="ltr">${P.length} / ${q.max}</bdi></span>${P.length<q.max?`<div class="pick low">${ic('pic')}${q.max>1?tr("أضف صور"):tr("أضف صورة")}<input type="file" accept="image/*" ${q.max>1?'multiple':''} id="u-${b}" data-u="${b}" aria-label="${tr("أضف صور")}"></div>`:''}<div class="grid">${P.map((p,j)=>`<div class="has"><img src="${url(p.img)}" alt=""><button class="x" data-a="delP" data-i="${j}" aria-label="${tr("حذف الصورة")}">${ic('x')}</button>${j?`<button class="x mv" data-a="upP" data-i="${j}" aria-label="${tr("قدّم الصورة")}" title="${tr("قدّم الصورة")}">${ic('mv')}</button>`:''}<input id="f-${b}.photos.${j}.cap" data-p="${b}.photos.${j}.cap" type="text" dir="auto" value="${esc(p.cap)}" placeholder="${tr("وصف")}" aria-label="${tr("وصف الصورة")}"></div>`).join('')}</div></div>`};
 const PG=n=>n<END?secForm(n)
  :`<div class="sh"><h2>${tr("التسليم")}</h2><p>${dueLine(S.month)}</p></div>`+checks()+`<label>${FLOW.status=='returned'?tr("إيه اللي اتعدل؟"):tr("رسالة للإدارة")}<textarea id="reply" placeholder="${tr("اختياري")}"></textarea></label><div class="end"><button class="go" data-z="send" ${ready()?'':'disabled'}>${ic('send')}${FLOW.status=='returned'?tr("تسليم التعديل"):tr("تسليم الجريدة")}</button>${ready()?'':`<p>${tr("كمّل الناقص فوق عشان تقدر تسلّم.")}</p>`}</div>`;
 const ready=()=>SEC.every((q,i)=>!needs(i).length);
@@ -78,11 +78,11 @@ $('f').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;set(
 $('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.a)return;const{a}=b.dataset,i=+b.dataset.i;
  if(a=='pdf'||a=='png')return save(a,b);
  const P=curS()?.photos;if(a=='upP')P.splice(i-1,0,...P.splice(i,1));if(a=='delP'){P.splice(i,1);say(tr("اتحذف. ممكن ترجعه من تراجع."))}commit(1)});
-$('f').addEventListener('change',async e=>{const t=e.target,p=t.dataset.u;if(!p)return;const n=+p.slice(4),s=S.sec[n],fs=[...t.files],ids=[];let bad=0;say(tr("بنرفع الصورة…"));const at=ID;
+$('f').addEventListener('change',async e=>{const t=e.target,p=t.dataset.u;if(!p)return;const n=+p.slice(4),s=S.sec[n],room=SEC[n].max-s.photos.length,fs=[...t.files].slice(0,room),extra=t.files.length>room,ids=[];let bad=0;say(tr("بنرفع الصورة…"));const at=ID;
  for(const f of fs){try{const u=URL.createObjectURL(f),i=new Image;i.src=u;await i.decode();const nw=i.naturalWidth||600,nh=i.naturalHeight||600;
   const k=Math.min(1,2400/Math.max(nw,nh)),c=document.createElement('canvas');c.width=nw*k;c.height=nh*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);const id=uid(),b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   try{await api('PUT','img/'+id,b)}catch{bad++;say(tr("الصورة ما اترفعتش. جرّب تاني."));continue}await loadPic(id,URL.createObjectURL(b));ids.push(id)}catch{bad++;say(tr("الصورة مش بتفتح. جرّب JPG أو PNG."))}}
- t.value='';if(at!==ID)return;if(!ids.length)return;if(!bad)$('msg').hidden=true;ids.forEach(img=>s.photos.push({img,cap:''}));commit(1)});
+ t.value='';if(at!==ID)return;if(!ids.length)return;if(!bad){if(extra)say(tr("أقصى عدد صور في القسم ده:")+' '+SEC[n].max+'.');else $('msg').hidden=true}ids.forEach(img=>s.photos.push({img,cap:''}));commit(1)});
 $('undo').onclick=()=>{clearTimeout(ct);if(JSON.stringify(S)!==last)commit();if(!hist.length)return;last=hist.pop();S=JSON.parse(last);later2();$('undo').disabled=!hist.length;form();later()};
 
 /* page engine: 1240 x 1754 is A4 at 150 dpi. one language on a page: Arabic reads from the right, English from the left */

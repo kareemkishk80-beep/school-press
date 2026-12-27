@@ -1,6 +1,8 @@
 // Two languages. Arabic text in app.js is the key; EN holds its English. UI = the reader's choice; every newspaper carries both languages.
 let UI='ar';try{UI=localStorage.lang=='en'?'en':'ar'}catch{}
 const EN={
+"أضف صورة":"Add a photo",
+"أقصى عدد صور في القسم ده:":"Most photos for this section:",
 "اكتب العنوان":"Write the headline",
 "العدد ده مكتوب بالإنجليزي. غيّر اللغة عشان تشوفه.":"This issue is written in Arabic. Switch the language to see it.",
 "العنوان":"Headline",
