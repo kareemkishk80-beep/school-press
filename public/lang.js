@@ -100,7 +100,7 @@ const EN={
 "تنزيل صور":"Download images",
 "سحب العدد للتعديل":"Take back and edit",
 "تعذّر الفتح. يُرجى المحاولة مرة أخرى.":"Could not open. Try again.",
-"الحسابات":"Accounts",
+"بيانات دخول الفروع":"Accounts",
 "لم يُسلَّم بعد":"Not handed in",
 "لم يبدأ بعد":"Not started",
 "جميع المدارس":"All schools",
