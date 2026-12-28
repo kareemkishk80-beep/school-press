@@ -11,10 +11,11 @@ const DUE=10,FIRST={m:'2027-02',n:4};
 const isAr=t=>/[\u0600-\u06FF]/.test(t),words=t=>String(t||'').split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x)).length;
 /* a month's issue is due by the end of its 10th day. After the 20th everyone is working on the next month */
 const addM=(m,n)=>{const[y,a]=m.split('-').map(Number),d=new Date(y,a-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
-const nowM=()=>{const d=new Date(),m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),w=d.getDate()>20?addM(m,1):m;return w<FIRST.m?FIRST.m:w};
+const nowM=()=>{const d=new Date(),m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),w=addM(m,d.getDate()>20?2:1);return w<FIRST.m?FIRST.m:w};
 const issueNo=m=>{const k=x=>+x.slice(0,4)*12+ +x.slice(5);return String(FIRST.n+k(m)-k(FIRST.m))};
 const ORD=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر'],iname=(n,l=UI)=>l=='en'?'Issue '+n:'العدد '+(ORD[n]||n);
-const dueAt=m=>{const[y,a]=m.split('-').map(Number);return Date.UTC(y,a-1,DUE+1)-108e5};
+/* an issue is handed in by the 10th of the month before it: February's by 10 January */
+const dueAt=m=>{const[y,a]=addM(m,-1).split('-').map(Number);return Date.UTC(y,a-1,DUE+1)-108e5};
 const secs=(o=[])=>SEC.map((q,i)=>{const s=o[i]||{};return{arT:s.arT||'',ar:s.ar||'',enT:s.enT||'',en:s.en||'',photos:(s.photos||[]).map(p=>({img:p.img,cap:p.cap||''}))}});
 const empty=()=>({v:2,name:'جريدة المدرسة',nameEn:'School Newspaper',school:BR.school,branch:BR.sub,issue:issueNo(nowM()),month:nowM(),logo:'br',accent:BR.a,accent2:BR.b,sec:secs()});
 let BR=B('Britus Education','','edu'),FLOW=null,ME=null,S=null,hist=[],last='',step=0,ID='',REV='',RO=false;const pics={};
@@ -48,12 +49,12 @@ const needs=i=>{const q=SEC[i],s=S.sec[i],n=s.photos.length;return[...(n<q.min?[
 const reach=()=>{const n=SEC.findIndex((q,i)=>needs(i).length);return n<0?END:n};
 const checks=()=>`<div class="req">${SEC.map((q,i)=>{const N=needs(i);return`<button data-z="s-${i}" class="${N.length?'':'yes'}">${ic(N.length?q.ic:'ok')}<span><b>${UI=='en'?q.en:q.ar}</b>${N.map(x=>`<small>${x}</small>`).join('')}</span></button>`}).join('')}</div>`;
 // Deadline notice for the school: days left in a ring, wording gets firmer as the 10th comes closer
-const dueCard=(m,h='h1')=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5),en=UI=='en',M=new Intl.DateTimeFormat(LOC(UI),{month:'long'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,15)),day=`${DUE} ${M}`;
+const dueCard=(m,h='h1')=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5),en=UI=='en',M=new Intl.DateTimeFormat(LOC(UI),{month:'long'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,15)),day=`${DUE} ${new Intl.DateTimeFormat(LOC(UI),{month:'long'}).format(new Date(+m.slice(0,4),+m.slice(5)-2,15))}`;
  const t=d<1?(en?`The ${M} deadline has passed`:`انتهى موعد جريدة ${M}`):d==1?(en?'Today is the last day':'اليوم آخر موعد للتسليم'):d<8?(en?'Time is almost up':'الوقت أوشك على الانتهاء'):d<21?(en?`The ${M} deadline is close`:`اقترب موعد جريدة ${M}`):(en?`Time to prepare the ${M} issue`:`حان وقت تجهيز جريدة ${M}`);
  const s=d<1?(en?'Hand it in as soon as you can.':'سلّموها في أقرب وقت.'):d==1?(en?'Hand in the newspaper before midnight.':'سلّموا الجريدة قبل منتصف الليل.'):(en?`Hand it in by the end of ${day}.`:`سلّموها قبل نهاية يوم ${day}.`);
  const u=en?(d==1?'day':'days'):d>10?'يومًا':d>2?'أيام':d==2?'يومان':'يوم';
  return`<div class="dl${d<8?' hot':''}"><div class="ring" style="--p:${Math.max(0,Math.min(100,d/30*100))}%"><span>${d<1?ic('send'):`<b>${d}</b><small>${u}</small>`}</span></div><div><${h}>${t}</${h}><p>${s}</p></div></div>`};
-const dueLine=m=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5);return`${tr("آخر موعد للتسليم")}: ${new Intl.DateTimeFormat(LOC(UI),{day:'numeric',month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,DUE))} · ${d>0?`${tr("الأيام الباقية")}: ${d}`:tr("الموعد عدّى")}`};
+const dueLine=m=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5);return`${tr("آخر موعد للتسليم")}: ${new Intl.DateTimeFormat(LOC(UI),{day:'numeric',month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5)-2,DUE))} · ${d>0?`${tr("الأيام الباقية")}: ${d}`:tr("الموعد عدّى")}`};
 const secForm=i=>{const s=S.sec[i],q=SEC[i],P=s.photos,b='sec.'+i;
  return`<div class="sh"><h2>${UI=='en'?q.en:q.ar}</h2><p>${q.hint}</p></div>`
  +`<div class="lab"><span>${tr("الصور")} <em>${tr("إجباري")}</em> · <bdi dir="ltr">${P.length} / ${q.min<q.max?q.min+'–':''}${q.max}</bdi></span>${P.length<q.max?`<div class="pick low">${ic('pic')}${q.max>1?tr("أضف صور"):tr("أضف صورة")}<input type="file" accept="image/*" ${q.max>1?'multiple':''} id="u-${b}" data-u="${b}" aria-label="${tr("أضف صور")}"></div>`:''}<div class="grid">${P.map((p,j)=>`<div class="has"><img src="${url(p.img)}" alt=""><button class="x" data-a="delP" data-i="${j}" aria-label="${tr("حذف الصورة")}">${ic('x')}</button>${j?`<button class="x mv" data-a="upP" data-i="${j}" aria-label="${tr("قدّم الصورة")}" title="${tr("قدّم الصورة")}">${ic('mv')}</button>`:''}<input id="f-${b}.photos.${j}.cap" data-p="${b}.photos.${j}.cap" type="text" dir="auto" value="${esc(p.cap)}" placeholder="${tr("وصف")}" aria-label="${tr("وصف الصورة")}"></div>`).join('')}</div></div>`
@@ -217,7 +218,7 @@ function finished(){show('done');const P=best(),D=$('done'),a=FLOW.status=='appr
  for(let n=Math.min(3,P.pages.length)-1;n>=0;n--)D.querySelector('.fan').append(canv(P,n,1));D.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a)return save(b.dataset.a,b);if(b.id=='recall'){b.disabled=true;try{await api('POST','issue/'+ID+'/recall',{});go2('#e-'+ID)}catch(x){b.disabled=false;x.status==409?route():say(tr("ما اتفتحش. جرّب تاني."))}}}}
 
 /* main office: one month, ten schools */
-let FIL='';const isLate=i=>(i?.first||Date.now())>dueAt(i?.month||M0),late=i=>isLate(i)?`<span class="chip late">${tr("متأخر")}</span>`:'';let M0='';
+let FIL='';const isLate=i=>(i?.month||M0)>=FIRST.m&&(i?.first||Date.now())>dueAt(i?.month||M0),late=i=>isLate(i)?`<span class="chip late">${tr("متأخر")}</span>`:'';let M0='';
 async function board(d){M0=d||nowM();const w=await api('GET','admin/month?d='+M0),st=b=>b.items[0]?.status||'none',G=[['',tr("كل المدارس"),()=>true],['submitted',tr("مستني مراجعتك"),k=>k=='submitted'],['returned',tr("عند الفرع للتعديل"),k=>k=='returned'],['approved',tr("معتمد"),k=>k=='approved'],['none',tr("لسه ما سلّمش"),k=>k=='none'||k=='draft']];show('home');
  $('home').innerHTML=`<div class="head"><div><h1>${tr("جرايد")} ${esc(mlab(M0))}</h1><p>${dueLine(M0)}</p></div><div class="bar"><button data-w="${addM(M0,-1)}">${tr("الشهر السابق")}</button>${M0==nowM()?'':`<button data-w="${nowM()}">${tr("الشهر الحالي")}</button>`}<button data-w="${addM(M0,1)}">${tr("الشهر التالي")}</button><button data-users>${tr("الحسابات")}</button></div></div>
  <div class="sum">${G.map(([k,n,f])=>`<button data-f="${k}" class="s-${k}" aria-pressed="${FIL==k}"><b>${w.branches.filter(b=>f(st(b))).length}</b><span>${n}</span></button>`).join('')}</div>
