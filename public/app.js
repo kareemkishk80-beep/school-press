@@ -1,11 +1,11 @@
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-/* the four fixed sections. t = has a story: its headline is required, the text and photos are optional. max = photos from the editorial guidelines. lib/core.mjs checks the same thing */
+/* the four fixed sections. t = has a story: its two headlines are required, the text is optional. min, max = the required photos, from the editorial guidelines. lib/core.mjs checks the same thing */
 const SEC=[
-{ic:'star',s:tr("التميز"),ar:'نافذة على التميز',en:'A Glimpse of Excellence',t:1,max:2,hint:tr("مبادرة، مشروع، إنجاز أو قصة تميز مدرسية")},
-{ic:'face',s:tr("وجه ملهم"),ar:'وجه ملهم',en:'Face of Inspiration',t:1,max:1,hint:tr("شخصية مميزة من الطلاب أو المعلمين أو الموظفين أو القيادات")},
-{ic:'award',s:tr("الشرف"),ar:'قاعة الشرف',en:'Hall of Honor',t:1,max:4,hint:tr("جوائز، تكريمات، بطولات، شهادات أو إنجازات مميزة")},
-{ic:'pic',s:tr("لحظات"),ar:'لحظات من مدارسنا',en:'Highlights from Our Campuses',t:0,max:6,hint:tr("صور فقط، من غير كلام")}];
+{ic:'star',s:tr("التميز"),ar:'نافذة على التميز',en:'A Glimpse of Excellence',t:1,min:2,max:2,hint:tr("مبادرة، مشروع، إنجاز أو قصة تميز مدرسية")},
+{ic:'face',s:tr("وجه ملهم"),ar:'وجه ملهم',en:'Face of Inspiration',t:1,min:1,max:1,hint:tr("شخصية مميزة من الطلاب أو المعلمين أو الموظفين أو القيادات")},
+{ic:'award',s:tr("الشرف"),ar:'قاعة الشرف',en:'Hall of Honor',t:1,min:2,max:4,hint:tr("جوائز، تكريمات، بطولات، شهادات أو إنجازات مميزة")},
+{ic:'pic',s:tr("لحظات من مدارسنا"),ar:'لحظات من مدارسنا',en:'Highlights from Our Campuses',t:0,min:6,max:6,hint:tr("صور فقط، من غير كلام")}];
 /* the first issue made here is number 4, February 2027. Each month after it adds one */
 const DUE=10,FIRST={m:'2027-02',n:4};
 const isAr=t=>/[\u0600-\u06FF]/.test(t),words=t=>String(t||'').split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x)).length;
@@ -43,7 +43,7 @@ const url=id=>{const p=pics[id];return p?p.src||(p._u=p._u||p.toDataURL('image/j
 const has1=s=>(s.arT+s.ar+s.enT+s.en).trim();
 /* every story has an Arabic half and an English half. All the fixed words, on the site and on the newspaper, are in the language of the site */
 const LG=()=>UI,ORDER=()=>UI=='en'?['en','ar']:['ar','en'],inL=(l,k)=>l=='ar'?k=='T'?tr("العنوان بالعربي"):tr("النص بالعربي"):k=='T'?tr("العنوان بالإنجليزي"):tr("النص بالإنجليزي");
-const needs=i=>SEC[i].t?ORDER().filter(l=>!S.sec[i][l+'T'].trim()).map(l=>l=='ar'?tr("اكتب العنوان بالعربي"):tr("اكتب العنوان بالإنجليزي")):[];
+const needs=i=>{const q=SEC[i],s=S.sec[i],n=s.photos.length;return[...(n<q.min?[`${tr("أضف الصور المطلوبة")} (${n} / ${q.min})`]:[]),...(q.t?ORDER().filter(l=>!s[l+'T'].trim()).map(l=>l=='ar'?tr("اكتب العنوان بالعربي"):tr("اكتب العنوان بالإنجليزي")):[])]};
 /* a step opens only when every step before it is done */
 const reach=()=>{const n=SEC.findIndex((q,i)=>needs(i).length);return n<0?END:n};
 const checks=()=>`<div class="req">${SEC.map((q,i)=>{const N=needs(i);return`<button data-z="s-${i}" class="${N.length?'':'yes'}">${ic(N.length?q.ic:'ok')}<span><b>${UI=='en'?q.en:q.ar}</b>${N.map(x=>`<small>${x}</small>`).join('')}</span></button>`}).join('')}</div>`;
@@ -56,8 +56,8 @@ const dueCard=(m,h='h1')=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5),en=UI=
 const dueLine=m=>{const d=Math.ceil((dueAt(m)-Date.now())/864e5);return`${tr("آخر موعد للتسليم")}: ${new Intl.DateTimeFormat(LOC(UI),{day:'numeric',month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,DUE))} · ${d>0?`${tr("الأيام الباقية")}: ${d}`:tr("الموعد عدّى")}`};
 const secForm=i=>{const s=S.sec[i],q=SEC[i],P=s.photos,b='sec.'+i;
  return`<div class="sh"><h2>${UI=='en'?q.en:q.ar}</h2><p>${q.hint}</p></div>`
- +(q.t?ORDER().map(l=>`<label><span>${inL(l,'T')} <em>${tr("إجباري")}</em></span><input type="text" id="f-${b}.${l}T" data-p="${b}.${l}T" dir="${l=='ar'?'rtl':'ltr'}" lang="${l}" required value="${esc(s[l+'T'])}"></label><label>${inL(l,'')}<textarea class="big" id="f-${b}.${l}" data-p="${b}.${l}" dir="${l=='ar'?'rtl':'ltr'}" lang="${l}">${esc(s[l])}</textarea></label>`).join(''):'')
- +`<div class="lab"><span>${tr("الصور")} (${tr("اختياري")}) · <bdi dir="ltr">${P.length} / ${q.max}</bdi></span>${P.length<q.max?`<div class="pick low">${ic('pic')}${q.max>1?tr("أضف صور"):tr("أضف صورة")}<input type="file" accept="image/*" ${q.max>1?'multiple':''} id="u-${b}" data-u="${b}" aria-label="${tr("أضف صور")}"></div>`:''}<div class="grid">${P.map((p,j)=>`<div class="has"><img src="${url(p.img)}" alt=""><button class="x" data-a="delP" data-i="${j}" aria-label="${tr("حذف الصورة")}">${ic('x')}</button>${j?`<button class="x mv" data-a="upP" data-i="${j}" aria-label="${tr("قدّم الصورة")}" title="${tr("قدّم الصورة")}">${ic('mv')}</button>`:''}<input id="f-${b}.photos.${j}.cap" data-p="${b}.photos.${j}.cap" type="text" dir="auto" value="${esc(p.cap)}" placeholder="${tr("وصف")}" aria-label="${tr("وصف الصورة")}"></div>`).join('')}</div></div>`};
+ +`<div class="lab"><span>${tr("الصور")} <em>${tr("إجباري")}</em> · <bdi dir="ltr">${P.length} / ${q.min<q.max?q.min+'–':''}${q.max}</bdi></span>${P.length<q.max?`<div class="pick low">${ic('pic')}${q.max>1?tr("أضف صور"):tr("أضف صورة")}<input type="file" accept="image/*" ${q.max>1?'multiple':''} id="u-${b}" data-u="${b}" aria-label="${tr("أضف صور")}"></div>`:''}<div class="grid">${P.map((p,j)=>`<div class="has"><img src="${url(p.img)}" alt=""><button class="x" data-a="delP" data-i="${j}" aria-label="${tr("حذف الصورة")}">${ic('x')}</button>${j?`<button class="x mv" data-a="upP" data-i="${j}" aria-label="${tr("قدّم الصورة")}" title="${tr("قدّم الصورة")}">${ic('mv')}</button>`:''}<input id="f-${b}.photos.${j}.cap" data-p="${b}.photos.${j}.cap" type="text" dir="auto" value="${esc(p.cap)}" placeholder="${tr("وصف")}" aria-label="${tr("وصف الصورة")}"></div>`).join('')}</div></div>`
+ +(q.t?ORDER().map(l=>`<label><span>${inL(l,'T')} <em>${tr("إجباري")}</em></span><input type="text" id="f-${b}.${l}T" data-p="${b}.${l}T" dir="${l=='ar'?'rtl':'ltr'}" lang="${l}" required value="${esc(s[l+'T'])}"></label><label>${inL(l,'')}<textarea class="big" id="f-${b}.${l}" data-p="${b}.${l}" dir="${l=='ar'?'rtl':'ltr'}" lang="${l}">${esc(s[l])}</textarea></label>`).join(''):'')};
 const PG=n=>n<END?secForm(n)
  :`<div class="sh"><h2>${tr("التسليم")}</h2><p>${dueLine(S.month)}</p></div>`+checks()+`<label>${FLOW.status=='returned'?tr("إيه اللي اتعدل؟"):tr("رسالة للإدارة")}<textarea id="reply" placeholder="${tr("اختياري")}"></textarea></label><div class="end"><button class="go" data-z="send" ${ready()?'':'disabled'}>${ic('send')}${FLOW.status=='returned'?tr("تسليم التعديل"):tr("تسليم الجريدة")}</button>${ready()?'':`<p>${tr("كمّل الناقص فوق عشان تقدر تسلّم.")}</p>`}</div>`;
 const ready=()=>SEC.every((q,i)=>!needs(i).length);
@@ -73,7 +73,7 @@ function commit(re){const j=JSON.stringify(S);if(j!==last){hist.push(last);if(hi
 let ct,lt;const later=()=>{clearTimeout(lt);lt=setTimeout(draw,120)};
 /* the furthest step opened so far. Only the Next button opens a new one */
 let seen=0;
-const go=(n,next)=>{const r=reach(),m=next?r:Math.min(r,seen);if(n>m){if(r>seen||r==END)return say(tr("اضغط التالي عشان تكمل."));if(step!=r)go(r);say(tr("اكتب العنوان بالعربي والإنجليزي عشان تكمل للمرحلة اللي بعدها."));[...$('f').querySelectorAll('[required]')].find(x=>!x.value.trim())?.focus();return}step=Math.max(0,Math.min(END,n));if(step>seen){seen=step;later2()}form();scrollTo(0,0);$('side').scrollTop=0;later()};
+const go=(n,next)=>{const r=reach(),m=next?r:Math.min(r,seen);if(n>m){if(r>seen||r==END)return say(tr("اضغط التالي عشان تكمل."));if(step!=r)go(r);say(needs(r).join(UI=='en'?', ':'، ')+'.');(S.sec[r].photos.length<SEC[r].min?$('u-sec.'+r):[...$('f').querySelectorAll('[required]')].find(x=>!x.value.trim()))?.focus();return}step=Math.max(0,Math.min(END,n));if(step>seen){seen=step;later2()}form();scrollTo(0,0);$('side').scrollTop=0;later()};
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};$('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1,1);
 $('f').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;set(p,e.target.value);later();clearTimeout(ct);ct=setTimeout(()=>{commit();if(!RO&&!$('edit').hidden)navs()},500)});
 $('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.a)return;const{a}=b.dataset,i=+b.dataset.i;
@@ -137,7 +137,7 @@ function fit(P,y,max,ar){const g=16,n=P.length,A=P.map(p=>asp(p.img));let best={
   const hs=rows.map(q=>(CW-g*(q.length-1))/q.reduce((t,i)=>t+1/A[i],0)),sum=hs.reduce((t,h)=>t+h,0),gaps=g*(rows.length-1),k=Math.min(1,(max-gaps)/sum),ar1=rows.flatMap((q,j)=>q.map(i=>(hs[j]*k)**2/A[i])),all=ar1.reduce((t,v)=>t+v,0),s=all*(Math.min(...ar1)/(all/n))**.35;if(s>best.s)best={s,rows,hs,k,h:sum*k+gaps}}
  const R=[];let t=y;best.rows.forEach((q,j)=>{const h=best.hs[j]*best.k,w=q.map(i=>h/A[i]),tw=w.reduce((a,v)=>a+v,0)+g*(q.length-1);let x=M+(CW-tw)/2;(ar?[...q].reverse():q).forEach(i=>{R[i]={x,y:t,w:h/A[i],h};x+=h/A[i]+g});t+=h+g});return{R,h:best.h}}
 const wall=(P,ar)=>fit(P,TOP,BOT-8-TOP,ar).R;
-const TOP=320,share=(P,m)=>{const k=Math.ceil(P.length/m),o=[];for(let i=0,j=0;j<k;j++){const n=Math.ceil((P.length-i)/(k-j));o.push(P.slice(i,i+n));i+=n}return o};
+const TOP=268,share=(P,m)=>{const k=Math.ceil(P.length/m),o=[];for(let i=0,j=0;j<k;j++){const n=Math.ceil((P.length-i)/(k-j));o.push(P.slice(i,i+n));i+=n}return o};
 /* one section: a page of its own, with more pages only when the text or the photos need them */
 function secPages(i,edit){const q=SEC[i],s=S.sec[i],l=LG(),P=s.photos,Y1=BOT-8,AH=Y1-TOP,pos=i==1?.2:.5,blank=edit&&!P.length&&!has1(s),out=[];
  const add=(X,R,ps)=>out.push({sec:i,draw(g){const c=W/2,y=150,t=q[l],f=l=='ar'?`600 76px ${FH}`:`600 60px ${FH}`,h=mw(t,f)/2+34;T(g,t,c,y+62,f,Z(),'center');hair(g,M,y+42,CW/2-h);hair(g,c+h,y+42,CW/2-h);orn(g,c-h,y+42.75,9);orn(g,c+h,y+42.75,9);
@@ -191,7 +191,7 @@ async function route(){const t=++turn;await flush();const h=location.hash.slice(
 /* sign in: pick the school, then its own page with its own link */
 async function login(u){show('login');await brand(u);const L=$('login');L.className=u?'one':'';
  if(!u){L.innerHTML=langBtn('corner')+`<div class="pickb"><img class="edu" src="brand/edu.png" alt="Britus Education"><h1>${tr("اختر مدرستك")}</h1><div class="schools">${Object.keys(BRANDS).map(k=>`<a href="#in-${k}"><img src="${BRANDS[k].lock}" alt="${esc(full(k))}"></a>`).join('')}</div><a class="adm" href="#in-admin">${tr("دخول الإدارة")}</a></div>`;return}
- const b=BRANDS[u];L.innerHTML=langBtn('corner')+`<form>${b?`<img class="lock" src="${b.lock}" alt="${esc(full(u))}">`:`<img class="edu" src="brand/edu.png" alt="Britus Education">`+tr("<h1>الإدارة</h1>")}<label>${tr("اسم المستخدم")}<input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required value="${u}"></label><label>${tr("كلمة المرور")}<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr" required></label><button class="go" id="lb">${tr("دخول")}</button><p class="err" id="le" role="alert"></p><a class="adm" href="#">${tr("مدرسة تانية")}</a></form>`;
+ const b=BRANDS[u];L.innerHTML=langBtn('corner')+`<form>${b?`<img class="lock" src="${b.lock}" alt="${esc(full(u))}">`:`<img class="edu" src="brand/edu.png" alt="Britus Education">`+tr("<h1>الإدارة</h1>")}<label>${tr("اسم المستخدم")}<input id="u" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required value="${u}"></label><label>${tr("كلمة المرور")}<input id="p" name="password" type="password" autocomplete="current-password" dir="ltr" required></label><button class="go" id="lb">${tr("دخول")}</button><p class="err" id="le" role="alert"></p><a class="adm" href="#">${tr("العودة إلى قائمة المدارس")}</a></form>`;
  $('p').focus({preventScroll:true});L.querySelector('form').onsubmit=async e=>{e.preventDefault();$('lb').disabled=true;$('le').textContent='';try{const m=await api('POST','login',{u:$('u').value,p:$('p').value});ME=m;await brand(m.u);history.replaceState(null,'','#');await loader(tr("أهلا بك"),route)}catch(x){if($('lb')){$('le').textContent=x.status==401?tr("اسم المستخدم أو كلمة المرور غلط."):x.status==429?tr("محاولات كتير. جرّب بعد 10 دقايق."):tr("مفيش اتصال. جرّب تاني.");$('lb').disabled=false}}}}
 
 const cover=(i,b)=>`<img class="cv" src="/api/thumb/${esc(i.id)}?${b?'branch='+b+'&':''}t=${+i.at||0}" alt="">`;
