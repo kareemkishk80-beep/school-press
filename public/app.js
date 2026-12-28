@@ -132,9 +132,10 @@ function tell(s,fs,y,bot){const X=M+CW,lh=Math.round(fs*1.76),full=['ar','en'].f
 /* empty frames for a section that has nothing yet */
 function boxes(n,x,y,w,h){const g=16,r=(a,b,c,d)=>({x:x+a,y:y+b,w:c,h:d}),v=(w-g)/2;if(n<2)return[r(0,0,w,h)];if(n==2)return[r(v+g,0,v,h),r(0,0,v,h)];const u=(h-g)/2;if(n==3){const b=w*.62,s=w-b-g;return[r(s+g,0,b,h),r(0,0,s,u),r(0,u+g,s,u)]}if(n==4)return[r(v+g,0,v,u),r(0,0,v,u),r(v+g,u+g,v,u),r(0,u+g,v,u)];
  const a=h*.56,l=h-a-g,c=n-3,t=(w-(c-1)*g)/c;return[...boxes(3,x,y,w,a),...Array.from({length:c},(_,k)=>r((c-1-k)*(t+g),a+g,t,l))]}
-/* whole photos, never cut: rows that keep every photo's own shape. All ways to break them into rows are tried and the largest, most even one wins */
+/* whole photos, never cut: rows that keep every photo's own shape. Photos stand side by side, never one alone above or below the others: two or three share one row, more make rows of two or more, and the largest, most even way wins */
 function fit(P,y,max,ar){const g=16,n=P.length,A=P.map(p=>asp(p.img));let best={s:-1};
  for(let b=0;b<1<<(n-1);b++){const rows=[[0]];for(let i=1;i<n;i++)b>>(i-1)&1?rows.push([i]):rows.at(-1).push(i);
+  if(n>1&&rows.some(q=>q.length<2))continue;
   const hs=rows.map(q=>(CW-g*(q.length-1))/q.reduce((t,i)=>t+1/A[i],0)),sum=hs.reduce((t,h)=>t+h,0),gaps=g*(rows.length-1),k=Math.min(1,(max-gaps)/sum),ar1=rows.flatMap((q,j)=>q.map(i=>(hs[j]*k)**2/A[i])),all=ar1.reduce((t,v)=>t+v,0),s=all*(Math.min(...ar1)/(all/n))**.35;if(s>best.s)best={s,rows,hs,k,h:sum*k+gaps}}
  const R=[];let t=y;best.rows.forEach((q,j)=>{const h=best.hs[j]*best.k,w=q.map(i=>h/A[i]),tw=w.reduce((a,v)=>a+v,0)+g*(q.length-1);let x=M+(CW-tw)/2;(ar?[...q].reverse():q).forEach(i=>{R[i]={x,y:t,w:h/A[i],h};x+=h/A[i]+g});t+=h+g});return{R,h:best.h}}
 const wall=(P,ar)=>fit(P,TOP,BOT-8-TOP,ar).R;
