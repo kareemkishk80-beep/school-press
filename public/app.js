@@ -141,8 +141,9 @@ function fit(P,y,max,ar){const g=16,n=P.length,A=P.map(p=>asp(p.img));let best={
 const wall=(P,ar)=>fit(P,TOP,BOT-8-TOP,ar).R;
 const TOP=268,share=(P,m)=>{const k=Math.ceil(P.length/m),o=[];for(let i=0,j=0;j<k;j++){const n=Math.ceil((P.length-i)/(k-j));o.push(P.slice(i,i+n));i+=n}return o};
 /* one section: a page of its own, with more pages only when the text or the photos need them */
+function band(g,t,l){const c=W/2,y=150,f=l=='ar'?`600 76px ${FH}`:`600 60px ${FH}`,h=mw(t,f)/2+34;T(g,t,c,y+62,f,Z(),'center');hair(g,M,y+42,CW/2-h);hair(g,c+h,y+42,CW/2-h);orn(g,c-h,y+42.75,9);orn(g,c+h,y+42.75,9)}
 function secPages(i,edit){const q=SEC[i],s=S.sec[i],l=LG(),P=s.photos,Y1=BOT-8,AH=Y1-TOP,pos=i==1?.2:.5,blank=edit&&!P.length&&!has1(s),out=[];
- const add=(X,R,ps,fs)=>out.push({sec:i,R,ps,fs,end:X?X.end:Math.max(...R.map(r=>r.y+r.h)),draw(g){const c=W/2,y=150,t=q[l],f=l=='ar'?`600 76px ${FH}`:`600 60px ${FH}`,h=mw(t,f)/2+34;T(g,t,c,y+62,f,Z(),'center');hair(g,M,y+42,CW/2-h);hair(g,c+h,y+42,CW/2-h);orn(g,c-h,y+42.75,9);orn(g,c+h,y+42.75,9);
+ const add=(X,R,ps,fs)=>out.push({sec:i,R,ps,fs,end:X?X.end:Math.max(...R.map(r=>r.y+r.h)),draw(g){const c=W/2;band(g,q[l],l);
   R.forEach((r,j)=>{if(ps[j])return shot(g,ps[j],r,pos);g.fillStyle='#f6f4ef';g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle='#ddd7ca';g.lineWidth=2;g.setLineDash([10,9]);g.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);g.setLineDash([]);T(g,l=='ar'?'صورة':'Photo',r.x+r.w/2,r.y+r.h/2+8,`400 24px ${FB}`,PALE,'center')});
   if(X){if(X.bar){g.fillStyle='#e6e1d7';g.fillRect(c-.75,X.bar+8,1.5,X.end-X.bar-8)}for(const k of X.L){if(k.ws&&'wordSpacing'in g)g.wordSpacing=k.ws.toFixed(2)+'px';T(g,k.t,k.x,k.y,k.f,k.c,k.ar?'right':'left');if('wordSpacing'in g)g.wordSpacing='0px'}}}});
  if(!q.t){if(P.length)share(P,6).forEach(v=>add(null,wall(v,l=='ar'),v));else if(blank)add(null,boxes(6,M,TOP,CW,AH),[]);return out}
@@ -157,10 +158,11 @@ const mon=(m,l)=>new Intl.DateTimeFormat(LOC(l),{month:'long',year:'numeric'}).f
 const logo=(g,cx,cy,s)=>{const l=pics[S.logo];if(!l)return 0;const k=Math.min(s/(l.naturalWidth||l.width),s/(l.naturalHeight||l.height)),w=(l.naturalWidth||l.width)*k,h=(l.naturalHeight||l.height)*k;g.drawImage(l,cx-w/2,cy-h/2,w,h);return s};
 /* the whole newspaper. While it is being filled every section keeps its page; the finished one leaves out an empty photo page */
 function best(){if(wc.size>60000)wc=new Map;const edit=!RO&&!$('edit').hidden;return{pages:SEC.flatMap((q,i)=>secPages(i,edit)),l:LG()}}
-function paint(g,P,n){const l=P.l,ar=l=='ar',X=W-M;g.textBaseline='alphabetic';g.fillStyle='#fff';g.fillRect(0,0,W,H);
+function masthead(g,l){const ar=l=='ar',X=W-M;
  const w=logo(g,ar?X-30:M+30,62,60)?74:0,no=iname(S.issue,l)+(mlab(S.month)?' · '+mon(S.month,l):'');
- if(ar){T(g,S.name,X-w,76,`600 42px ${FH}`,A());T(g,no,M,74,`500 32px ${FH}`,Z(),'left')}else{T(g,S.nameEn,M+w,74,`600 38px ${FH}`,A(),'left');T(g,no,X,74,`500 30px ${FH}`,Z())}
- rule(g,M,110,CW);P.pages[n].draw(g);rule(g,M,H-68,CW);const f=`400 19px ${FB}`,a=ar?'right':'left',z=ar?'left':'right';T(g,[S.school,S.branch].filter(Boolean).join(' · '),ar?X:M,H-32,f,MUT,a);T(g,`${n+1}`,ar?M:X,H-32,f,MUT,z)}
+ if(ar){T(g,S.name,X-w,76,`600 42px ${FH}`,A());T(g,no,M,74,`500 32px ${FH}`,Z(),'left')}else{T(g,S.nameEn,M+w,74,`600 38px ${FH}`,A(),'left');T(g,no,X,74,`500 30px ${FH}`,Z())}rule(g,M,110,CW)}
+function paint(g,P,n){const l=P.l,ar=l=='ar',X=W-M;g.textBaseline='alphabetic';g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ masthead(g,l);P.pages[n].draw(g);rule(g,M,H-68,CW);const f=`400 19px ${FB}`,a=ar?'right':'left',z=ar?'left':'right';T(g,[S.school,S.branch].filter(Boolean).join(' · '),ar?X:M,H-32,f,MUT,a);T(g,`${n+1}`,ar?M:X,H-32,f,MUT,z)}
 const canv=(P,n,k,c=document.createElement('canvas'))=>{c.width=Math.round(W*k);c.height=Math.round(H*k);const g=c.getContext('2d');g.scale(k,k);paint(g,P,n);return c};
 const px=()=>Math.min(2,Math.min(760,$('out').clientWidth)*(devicePixelRatio||1)/W);
 /* beside the form: only the page of the step being filled. The whole newspaper shows at hand in */
@@ -171,20 +173,23 @@ let ow=0;const ro=new ResizeObserver(()=>{const w=$('out').clientWidth;if(w&&w!=
 const fonts=()=>Promise.race([new Promise(r=>setTimeout(r,8000)),Promise.allSettled([`400 20px ${FB}`,`600 20px ${FB}`,`500 20px ${FH}`,`600 20px ${FH}`,`700 20px ${FH}`,`400 20px ${FE}`].flatMap(f=>[document.fonts.load(f,'جريدة'),document.fonts.load(f,'Ab1')]))]);
 const safe=t=>t.replace(/[\\/:*?"<>|]/g,' '),dl=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
 /* an issue as a Word file with the design of the PDF: the page engine gives the sizes, word.js writes them */
-const bytes=async b=>new Uint8Array(await b.arrayBuffer()),part=async(w,h,f)=>{const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');g.scale(3,3);f(g);return{png:1,w,h,b:await bytes(await new Promise(r=>c.toBlob(r,'image/png')))}};
+const bytes=async b=>new Uint8Array(await b.arrayBuffer()),part=async(w,h,f)=>{const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');g.scale(3,3);g.fillStyle='#fff';g.fillRect(0,0,w,h);f(g);return{png:1,w,h,b:await bytes(await new Promise(r=>c.toBlob(r,'image/png')))}};
 let WF=null;
 async function toWord(id,u){const q='?branch='+u,s=(await api('GET','issue/'+id+q)).s,sec=secs(s.sec),B0=BRANDS[u],raw={},had=new Set(Object.keys(pics)),get=async p=>{const f=await fetch(p);if(!f.ok)throw Error(p);return f.blob()};
- WF=WF||await Promise.all([['Markazi Text SemiBold','markazi'],['IBM Plex Sans Arabic','plex']].map(async([name,f])=>({name,b:await bytes(await get(`fonts/word/${f}.ttf`))}))).catch(e=>{WF=null;throw e});await fonts();
+ WF=WF||await Promise.all([['Markazi Text SemiBold','markazi','Times New Roman'],['IBM Plex Sans Arabic','plex','Arial']].map(async([name,f,alt])=>({name,alt,b:await bytes(await get(`fonts/word/${f}.ttf`))}))).catch(e=>{WF=null;throw e});await fonts();
  await Promise.all([...new Set(used({sec}))].map(async i=>{const b=await get('/api/img/'+encodeURIComponent(i)+q),o=URL.createObjectURL(b);raw[i]=await bytes(b);await loadPic(i,o);if(!pics[i])throw Error('img')}));
- const em=await get(B0.em),eo=URL.createObjectURL(em);await loadPic('wl',eo);const lp=pics.wl,lk=Math.min(62/lp.naturalWidth,60/lp.naturalHeight),logo={png:1,w:lp.naturalWidth*lk,h:lp.naturalHeight*lk,b:await bytes(em)};
+ const em=await get(B0.em),eo=URL.createObjectURL(em);await loadPic('wl',eo);
  /* the layout of this issue, worked out without a pause so that the open screen never sees it */
- const keep=[S,BR,RO];let L,a,z;try{BR=B0;RO=true;S={...empty(),issue:s.issue,month:s.month,sec};a=A();z=Z();L=SEC.map((_,i)=>secPages(i,false))}finally{[S,BR,RO]=keep}
- const l=LG(),ar=l=='ar',hex=c=>{const g=document.createElement('canvas').getContext('2d');g.fillStyle=c;return g.fillStyle.slice(1).toUpperCase()},out=[];
- for(const[i,G]of L.entries()){if(!G.length)continue;const t=SEC[i][l],h=mw(t,ar?`600 76px ${FH}`:`600 60px ${FH}`)/2+34,w=CW/2-h+9,p=G[0],caps=p.ps.filter(x=>x.cap).length,R=p.R,ph=R.length?Math.max(...R.map(r=>r.y+r.h))-TOP:0,over=(caps?34*new Set(R.map(r=>r.y)).size:0)+(G.length>1?0:Math.max(0,44-(BOT-8-p.end))),k=ph?Math.max(.6,1-over/ph):1,rows=new Map;
-  R.forEach((r,j)=>{const y=Math.round(r.y);rows.set(y,[...rows.get(y)||[],{x:r.x,w:r.w*k,h:r.h*k,b:raw[p.ps[j].img],cap:p.ps[j].cap.trim()}])});const x=sec[i],end=l=>{const ts=p.fs*(l=='ar'?2.1:1.8);return Math.max(0,HW-balW(x[l+'T'],`600 ${ts}px ${FH}`,HW)-8)};
-  out.push({h:t,left:await part(w,20,g=>{hair(g,0,9.25,w-9);orn(g,w-9,10,9)}),right:await part(w,20,g=>{hair(g,9,9.25,w-9);orn(g,9,10,9)}),rows:[...rows.values()].map(v=>v.sort((m,n)=>m.x-n.x)),story:SEC[i].t?{fs:p.fs,ar:{t:x.arT,b:x.ar,end:end('ar')},en:{t:x.enT,b:x.en,end:end('en')}}:null})}
+ const keep=[S,BR,RO];let L,a,head,bands;try{BR=B0;RO=true;S={...empty(),logo:'wl',issue:s.issue,month:s.month,sec};a=A();L=SEC.map((_,i)=>secPages(i,false));
+  head=part(CW,92,g=>{g.translate(-M,-30);masthead(g,LG())});bands=SEC.map(q=>part(CW,137,g=>{g.translate(-M,-125);band(g,q[LG()],LG())}))}finally{[S,BR,RO]=keep}
+ const ar=LG()=='ar',hex=c=>{const g=document.createElement('canvas').getContext('2d');g.fillStyle=c;return g.fillStyle.slice(1).toUpperCase()},out=[];
+ for(const[i,G]of L.entries()){if(!G.length)continue;const p=G[0],x=sec[i],R=p.R,ph=R.length?Math.max(...R.map(r=>r.y+r.h))-TOP:0,cap=p.ps.some(x=>x.cap)?34*new Set(R.map(r=>Math.round(r.y))).size:0,rows=new Map;let k=1,fs=p.fs;
+  /* room to spare, so that a wider font on another computer still ends on the same page: slightly smaller letters first, then smaller photos */
+  if(SEC[i].t&&G.length==1){const need=(p.end-TOP-ph)*1.13+20,room=BOT-TOP-cap;const f=t=>Math.min(1,Math.sqrt(Math.max(0,room-ph*t)/need));if(ph)k=Math.min(1,Math.max(.7,(room-need*.88**2)/ph));fs=Math.max(17,Math.floor(2*fs*f(k))/2)}else if(ph)k=Math.min(1,(BOT-TOP-cap-20)/ph);
+  R.forEach((r,j)=>{const y=Math.round(r.y);rows.set(y,[...rows.get(y)||[],{x:r.x,w:r.w*k,h:r.h*k,b:raw[p.ps[j].img],cap:p.ps[j].cap.trim()}])});const end=l=>{const ts=fs*(l=='ar'?2.1:1.8);return Math.max(0,HW-balW(x[l+'T'],`600 ${ts}px ${FH}`,HW)*1.1)};
+  out.push({band:await bands[i],rows:[...rows.values()].map(v=>v.sort((m,n)=>m.x-n.x)),story:SEC[i].t?{fs,ar:{t:x.arT,b:x.ar,end:end('ar')},en:{t:x.enT,b:x.en,end:end('en')}}:null})}
  if(!out.length)throw Error('empty');for(const i in pics)if(!had.has(i)){URL.revokeObjectURL(pics[i].src);delete pics[i]}
- const no=iname(s.issue);return{blob:WORD.word({ar,a:hex(a),z:hex(z),name:ar?'جريدة المدرسة':'School Newspaper',issue:`${no} · ${mlab(s.month)}`,foot:[B0.school,B0.sub].filter(Boolean).join(' · '),logo,rule:await part(CW,24,g=>rule(g,0,11,CW)),fonts:WF,secs:out}),name:safe(`${full(u)} - ${no} - ${mlab(s.month)}.docx`)}}
+ const no=iname(s.issue);return{blob:WORD.word({ar,a:hex(a),foot:[B0.school,B0.sub].filter(Boolean).join(' · '),head:await head,rule:await part(CW,24,g=>rule(g,0,11,CW)),fonts:WF,secs:out}),name:safe(`${full(u)} - ${no} - ${mlab(s.month)}.docx`)}}
 async function saveWord(list,b){b.disabled=true;say(tr("جارٍ تجهيز ملف Word…"));try{const F=[];for(const[id,u]of list)F.push(await toWord(id,u));
  if(F.length==1)dl(F[0].blob,F[0].name);else{const Z=[];for(const f of F)Z.push([f.name,new Uint8Array(await f.blob.arrayBuffer())]);dl(WORD.zip(Z),safe(`${tr("الإصدارات المعتمدة")} - ${mlab(M0)}.zip`))}say(tr("الملف جاهز."))}catch(e){console.error(e);say(tr("لم يكتمل التنزيل. يُرجى المحاولة مرة أخرى."))}b.disabled=false}
 async function save(kind,b){b.disabled=true;say(tr("جارٍ تجهيز الجريدة…"));const fn=[LG()=='en'?S.nameEn:S.name,iname(S.issue,LG()),[S.school,S.branch].filter(Boolean).join(' '),mon(S.month,LG())].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g,' ');

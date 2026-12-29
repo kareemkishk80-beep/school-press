@@ -25,19 +25,19 @@ const STYLES=HEAD+`<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts 
 /* a font travels inside the file, scrambled with its key as Word asks */
 const odttf=(b,key)=>{const k=key.replace(/-/g,'').match(/../g).map(h=>parseInt(h,16)).reverse(),o=b.slice();for(let i=0;i<32;i++)o[i]^=k[i%16];return o};
 /* the same design as the PDF, with text that can be edited.
-   d = {ar, a, z, name, issue, foot, logo, rule, fonts:[{name,b}], secs:[{h, hw, left, right, rows:[[{b,w,h,cap}]], story:{fs, ar:{t,b}, en:{t,b}}}]}; a picture is {b, w, h, png} with its size on the page */
+   d = {ar, a, foot, head, rule, fonts:[{name,alt,b}], secs:[{band, rows:[[{b,w,h,cap}]], story:{fs, ar:{t,b,end}, en:{t,b,end}}}]}; a picture is {b, w, h, png} with its size on the page. alt = the font to use where the file's own cannot be read */
 function word(d){const files=[],parts={document:[],header:[],footer:[]};let n=0;
  const pic=(f,part)=>{const id=++n,ext=f.png?'png':'jpg',cx=emu(f.w),cy=emu(f.h);files.push([`word/media/photo${id}.${ext}`,f.b]);parts[part].push([`p${id}`,'image',`media/photo${id}.${ext}`]);return`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Photo ${id}" descr="${x(f.cap||'')}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="photo${id}.${ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="p${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`};
- const isAr=t=>/[\u0600-\u06FF]/.test(t),CW=1100,HG=46,mut='6D6A65',ink='26262B',lw=d.logo.w+14,ar=d.ar;
- const H=(t,s,c,jc)=>text(t,{f:HEADF,s,c,ar:isAr(t),jc:isAr(t)?(jc=='right'?'left':'right'):jc}),F=(inner,jc)=>par(inner,{f:BODYF,jc});
- const hc=[cell(CW-lw-600,H(d.issue,ar?32:30,d.z,ar?'left':'right'),{va:'center'}),cell(600,H(d.name,ar?42:38,d.a,ar?'right':'left'),{va:'center'}),cell(lw,par(pic(d.logo,'header'),{jc:ar?'right':'left'}),{va:'center'})],hw=[CW-lw-600,600,lw];if(!ar){hc.reverse();hw.reverse()}
- const header=table(hw,[row(hc,{h:66})])+par(pic(d.rule,'header'),{jc:'center'});
+ const isAr=t=>/[\u0600-\u06FF]/.test(t),CW=1100,HG=46,mut='6D6A65',ink='26262B',ar=d.ar;
+ const F=(inner,jc)=>par(inner,{f:BODYF,jc});
+ /* the header and the section titles are pictures, so no other font can move them */
+ const header=par(pic(d.head,'header'),{jc:'center'});
  const fo={f:BODYF,s:19,c:mut},fc=[cell(200,F(`<w:fldSimple w:instr=" PAGE ">${run('1',fo)}</w:fldSimple>`,ar?'left':'right')),cell(900,F(run(d.foot,fo),ar?'right':'left'))],fw=[200,900];if(!ar){fc.reverse();fw.reverse()}
  const footer=par(pic(d.rule,'footer'),{jc:'center'})+table(fw,[row(fc)])+gap(2);
  const sect=first=>`<w:sectPr>${first?'<w:headerReference w:type="default" r:id="h1"/><w:footerReference w:type="default" r:id="f1"/>':''}<w:type w:val="nextPage"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${px(125)}" w:right="${px(70)}" w:bottom="${px(84)}" w:left="${px(70)}" w:header="${px(30)}" w:footer="${px(20)}" w:gutter="0"/></w:sectPr>`;
- const column=(q,isA,fs)=>{const lh=Math.round(fs*1.76);return q.b.split(/\r?\n/).filter(l=>l.trim()).map(l=>text(l.trim(),{f:BODYF,s:isA?fs:fs*.96,c:ink,ar:isA,jc:isA?'both':'left',lh})).join('')||gap(4)};
+ const column=(q,isA,fs)=>{const lh=Math.round(fs*1.76);return q.b.split(/\r?\n/).filter(l=>l.trim()).map(l=>text(l.trim(),{f:BODYF,s:isA?fs:fs*.96,c:ink,ar:isA,jc:isA&&isAr(l)?'both':'left',lh})).join('')||gap(4)};
  const title=(q,isA,fs)=>{const s=fs*(isA?2.1:1.8);return q.t.trim()?text(q.t.trim(),{f:HEADF,s,c:d.a,ar:isA,lh:s*1.12,style:'Heading2',keep:1,end:q.end})+gap(fs*.5):gap(4)};
- const doc=d.secs.map((s,k)=>{let o=table([s.left.w,CW-s.left.w-s.right.w,s.right.w],[row([cell(s.left.w,par(pic(s.left,'document')),{va:'center'}),cell(CW-s.left.w-s.right.w,text(s.h,{f:HEADF,s:ar?76:60,c:d.z,ar:isAr(s.h),jc:'center',style:'Heading1'}),{va:'center'}),cell(s.right.w,par(pic(s.right,'document')),{va:'center'})],{h:137})])+gap(6);
+ const doc=d.secs.map((s,k)=>{let o=par(pic(s.band,'document'),{jc:'center',style:'Heading1'})+gap(6);
   s.rows.forEach((r,m)=>{const cols=[],cs=[];r.forEach((f,i)=>{if(i){cols.push(16);cs.push(cell(16,gap(2)))}cols.push(f.w);cs.push(cell(f.w,par(pic(f,'document'),{jc:'center'})+(f.cap?text(f.cap,{f:BODYF,s:19,c:mut,ar:isAr(f.cap),jc:'center',lh:30}):'')))});o+=table(cols,[row(cs,{whole:1})],1)+gap(m<s.rows.length-1?16:s.story?30:2)});
   if(s.story){const{fs}=s.story,E=s.story.en,R=s.story.ar,on=[E,R].map(q=>(q.t+q.b).trim()),half=CW/2;
    if(on[0]&&on[1])o+=table([half,half],[row([cell(half,title(E,false,fs),{r:HG,bar:'right'}),cell(half,title(R,true,fs),{l:HG,bar:'left'})],{whole:1}),row([cell(half,column(E,false,fs),{r:HG,bar:'right'}),cell(half,column(R,true,fs),{l:HG,bar:'left'})])]);else{const q=on[0]?E:R,isA=!on[0];o+=title(q,isA,fs)+column(q,isA,fs)}}
@@ -47,12 +47,12 @@ function word(d){const files=[],parts={document:[],header:[],footer:[]};let n=0;
  const type=[['document','document.main'],['styles','styles'],['settings','settings'],['fontTable','fontTable'],['header1','header'],['footer1','footer']];
  return zip([['[Content_Types].xml',HEAD+`<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="odttf" ContentType="application/vnd.openxmlformats-officedocument.obfuscatedFont"/>${type.map(([f,t])=>`<Override PartName="/word/${f}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${t}+xml"/>`).join('')}</Types>`],
  ['_rels/.rels',rels([['r1','officeDocument','word/document.xml']])],
- ['word/document.xml',HEAD+`<w:document ${NS}><w:body>${doc}</w:body></w:document>`],
+ ['word/document.xml',HEAD+`<w:document ${NS}><w:background w:color="FFFFFF"/><w:body>${doc}</w:body></w:document>`],
  ['word/header1.xml',HEAD+`<w:hdr ${NS}>${header}</w:hdr>`],['word/footer1.xml',HEAD+`<w:ftr ${NS}>${footer}</w:ftr>`],
  ['word/_rels/document.xml.rels',rels([['s1','styles','styles.xml'],['s2','settings','settings.xml'],['s3','fontTable','fontTable.xml'],['h1','header','header1.xml'],['f1','footer','footer1.xml'],...parts.document])],
  ['word/_rels/header1.xml.rels',rels(parts.header)],['word/_rels/footer1.xml.rels',rels(parts.footer)],
- ['word/fontTable.xml',HEAD+`<w:fonts ${W} xmlns:r="${O}">${d.fonts.map((f,i)=>`<w:font w:name="${f.name}"><w:embedRegular r:id="t${i+1}" w:fontKey="{${K[i]}}"/></w:font>`).join('')}</w:fonts>`],
+ ['word/fontTable.xml',HEAD+`<w:fonts ${W} xmlns:r="${O}">${d.fonts.map((f,i)=>`<w:font w:name="${f.name}"><w:altName w:val="${f.alt}"/><w:embedRegular r:id="t${i+1}" w:fontKey="{${K[i]}}"/></w:font>`).join('')}</w:fonts>`],
  ['word/_rels/fontTable.xml.rels',rels(d.fonts.map((f,i)=>[`t${i+1}`,'font',`fonts/font${i+1}.odttf`]))],
- ['word/styles.xml',STYLES],['word/settings.xml',HEAD+`<w:settings ${W}><w:embedTrueTypeFonts/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`],
+ ['word/styles.xml',STYLES],['word/settings.xml',HEAD+`<w:settings ${W}><w:displayBackgroundShape/><w:embedTrueTypeFonts/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`],
  ...files],'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
 return{word,zip}})();
