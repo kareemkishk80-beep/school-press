@@ -9,3 +9,4 @@
 - Issue numbers follow the month: `FIRST` in `public/app.js` (number 4 is February 2027).
 - School names, logos and colours: `public/brand.js` and `public/brand/`.
 - Languages: `public/lang.js` (Arabic text is the key, English beside it). The fixed words of the newspaper follow the language of the site; the stories always show both languages.
+- Word export of approved issues for the head office: `public/word.js` builds the .docx in the browser from the stored texts and photos.

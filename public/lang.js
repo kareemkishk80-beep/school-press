@@ -1,6 +1,10 @@
 // Two languages. Arabic text in app.js is the key; EN holds its English. UI = the reader's choice; every newspaper carries both languages.
 let UI='ar';try{UI=localStorage.lang=='en'?'en':'ar'}catch{}
 const EN={
+"جارٍ تجهيز ملف Word…":"Preparing the Word file…",
+"الملف جاهز.":"The file is ready.",
+"الإصدارات المعتمدة":"Approved newspapers",
+"تنزيل جميع الإصدارات المعتمدة":"Download all approved newspapers",
 "أضف الصور المطلوبة":"Add the required photos",
 "لحظات من مدارسنا":"Highlights",
 "العودة إلى قائمة المدارس":"Back to all schools",
