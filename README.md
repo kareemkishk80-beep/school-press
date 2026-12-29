@@ -10,7 +10,3 @@
 - School names, logos and colours: `public/brand.js` and `public/brand/`.
 - Languages: `public/lang.js` (Arabic text is the key, English beside it). The fixed words of the newspaper follow the language of the site; the stories always show both languages.
 - Word export of approved issues for the head office: `public/word.js` builds the .docx in the browser from the stored texts and photos.
-
-## Cloudflare
-The same site can run on Cloudflare Workers: `wrangler.json`, `cloudflare/worker.mjs` (one Durable Object keeps the data) and `public/_headers`.
-`wrangler dev` runs it locally, `wrangler deploy` publishes it. `lib/seed.mjs` must be present. `/api/move` copies old data in and answers only while a `MOVE_KEY` of 32 characters or more is set.
