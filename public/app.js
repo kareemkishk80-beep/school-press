@@ -142,15 +142,15 @@ const wall=(P,ar)=>fit(P,TOP,BOT-8-TOP,ar).R;
 const TOP=268,share=(P,m)=>{const k=Math.ceil(P.length/m),o=[];for(let i=0,j=0;j<k;j++){const n=Math.ceil((P.length-i)/(k-j));o.push(P.slice(i,i+n));i+=n}return o};
 /* one section: a page of its own, with more pages only when the text or the photos need them */
 function secPages(i,edit){const q=SEC[i],s=S.sec[i],l=LG(),P=s.photos,Y1=BOT-8,AH=Y1-TOP,pos=i==1?.2:.5,blank=edit&&!P.length&&!has1(s),out=[];
- const add=(X,R,ps)=>out.push({sec:i,draw(g){const c=W/2,y=150,t=q[l],f=l=='ar'?`600 76px ${FH}`:`600 60px ${FH}`,h=mw(t,f)/2+34;T(g,t,c,y+62,f,Z(),'center');hair(g,M,y+42,CW/2-h);hair(g,c+h,y+42,CW/2-h);orn(g,c-h,y+42.75,9);orn(g,c+h,y+42.75,9);
+ const add=(X,R,ps,fs)=>out.push({sec:i,R,ps,fs,end:X?X.end:Math.max(...R.map(r=>r.y+r.h)),draw(g){const c=W/2,y=150,t=q[l],f=l=='ar'?`600 76px ${FH}`:`600 60px ${FH}`,h=mw(t,f)/2+34;T(g,t,c,y+62,f,Z(),'center');hair(g,M,y+42,CW/2-h);hair(g,c+h,y+42,CW/2-h);orn(g,c-h,y+42.75,9);orn(g,c+h,y+42.75,9);
   R.forEach((r,j)=>{if(ps[j])return shot(g,ps[j],r,pos);g.fillStyle='#f6f4ef';g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle='#ddd7ca';g.lineWidth=2;g.setLineDash([10,9]);g.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);g.setLineDash([]);T(g,l=='ar'?'صورة':'Photo',r.x+r.w/2,r.y+r.h/2+8,`400 24px ${FB}`,PALE,'center')});
   if(X){if(X.bar){g.fillStyle='#e6e1d7';g.fillRect(c-.75,X.bar+8,1.5,X.end-X.bar-8)}for(const k of X.L){if(k.ws&&'wordSpacing'in g)g.wordSpacing=k.ws.toFixed(2)+'px';T(g,k.t,k.x,k.y,k.f,k.c,k.ar?'right':'left');if('wordSpacing'in g)g.wordSpacing='0px'}}}});
  if(!q.t){if(P.length)share(P,6).forEach(v=>add(null,wall(v,l=='ar'),v));else if(blank)add(null,boxes(6,M,TOP,CW,AH),[]);return out}
- const now=P.slice(0,6),n=blank?2:now.length;let G=null,R=[];
+ const now=P.slice(0,6),n=blank?2:now.length;let G=null,R=[],FS=0;
  {const max=n<3?760:860,best=now.length?fit(now,TOP,max).h:n?480:0,size=fs=>{const v=tell(s,fs,0,1e7)[0];return v.end};let fs=0,ph=0;
   if(size(20)<=AH-(n?best*.45+34:0)){let top=-1;for(let v=34;v>=20;v--){const h=AH-size(v)-34;if(h<(n?best*.45:-34))continue;/* the best balance of photo size and letter size */const m=n?Math.min(1,h/best)**.6*Math.min(1,v/28)**1.3:v;if(m>top){top=m;fs=v;ph=h}}}else{fs=22;ph=best*.75}
-  if(n){ph=Math.min(best,ph);if(now.length){const v=fit(now,TOP,ph,l=='ar');R=v.R;ph=v.h}else R=boxes(n,M,TOP,CW,ph)}G=tell(s,fs,TOP+(n?ph+34:0),Y1)}
- G.forEach((X,k)=>add(X,k?[]:R,k?[]:now));if(P.length>6)share(P.slice(6),6).forEach(v=>add(null,wall(v,l=='ar'),v));return out}
+  if(n){ph=Math.min(best,ph);if(now.length){const v=fit(now,TOP,ph,l=='ar');R=v.R;ph=v.h}else R=boxes(n,M,TOP,CW,ph)}G=tell(s,fs,TOP+(n?ph+34:0),Y1);FS=fs}
+ G.forEach((X,k)=>add(X,k?[]:R,k?[]:now,FS));if(P.length>6)share(P.slice(6),6).forEach(v=>add(null,wall(v,l=='ar'),v));return out}
 function shot(g,p,{x,y,w,h},pos){img(g,p.img,x,y,w,h,pos);if(!p.cap)return;const cf=`600 19px ${FB}`;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const q=g.createLinearGradient(0,y+h-84,0,y+h);q.addColorStop(0,'#0000');q.addColorStop(1,'#000b');g.fillStyle=q;g.fillRect(x,y+h-84,w,84);const l=wrap(p.cap,cf,w-36),t=l[0].t+(l.length>1?'…':'');T(g,t,isAr(t)?x+w-18:x+18,y+h-16,cf,'#fff',isAr(t)?'right':'left');g.restore()}
 
 const mon=(m,l)=>new Intl.DateTimeFormat(LOC(l),{month:'long',year:'numeric'}).format(new Date(+m.slice(0,4),+m.slice(5)-1,15)),mlab=m=>/^\d{4}-\d\d$/.test(m)?mon(m,UI):'';
@@ -170,11 +170,21 @@ let ow=0;const ro=new ResizeObserver(()=>{const w=$('out').clientWidth;if(w&&w!=
 
 const fonts=()=>Promise.race([new Promise(r=>setTimeout(r,8000)),Promise.allSettled([`400 20px ${FB}`,`600 20px ${FB}`,`500 20px ${FH}`,`600 20px ${FH}`,`700 20px ${FH}`,`400 20px ${FE}`].flatMap(f=>[document.fonts.load(f,'جريدة'),document.fonts.load(f,'Ab1')]))]);
 const safe=t=>t.replace(/[\\/:*?"<>|]/g,' '),dl=(blob,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
-/* an issue as a Word file: the texts and the whole photos as uploaded, to copy into other work */
-async function toWord(id,u){const q='?branch='+u,s=(await api('GET','issue/'+id+q)).s,sec=secs(s.sec),name=full(u),no=iname(s.issue);
- const photo=async p=>{const f=await fetch('/api/img/'+encodeURIComponent(p.img)+q);if(!f.ok)throw Error('img');const b=await f.blob(),i=new Image,o=URL.createObjectURL(b);await new Promise((r,x)=>{i.onload=r;i.onerror=x;i.src=o});URL.revokeObjectURL(o);return{b:new Uint8Array(await b.arrayBuffer()),w:i.naturalWidth,h:i.naturalHeight,cap:p.cap}};
- const S2=[];for(const[i,x]of sec.entries()){const photos=await Promise.all(x.photos.map(photo)),parts=SEC[i].t?ORDER().map(l=>({ar:l=='ar',t:x[l+'T'],b:x[l]})):[];if(photos.length||parts.some(p=>(p.t+p.b).trim()))S2.push({h:UI=='en'?SEC[i].en:SEC[i].ar,photos,parts})}
- return{blob:WORD.word({ar:UI!='en',title:name,sub:`${no} · ${mlab(s.month)}`,secs:S2}),name:safe(`${name} - ${no} - ${mlab(s.month)}.docx`)}}
+/* an issue as a Word file with the design of the PDF: the page engine gives the sizes, word.js writes them */
+const bytes=async b=>new Uint8Array(await b.arrayBuffer()),part=async(w,h,f)=>{const c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');g.scale(3,3);f(g);return{png:1,w,h,b:await bytes(await new Promise(r=>c.toBlob(r,'image/png')))}};
+let WF=null;
+async function toWord(id,u){const q='?branch='+u,s=(await api('GET','issue/'+id+q)).s,sec=secs(s.sec),B0=BRANDS[u],raw={},had=new Set(Object.keys(pics)),get=async p=>{const f=await fetch(p);if(!f.ok)throw Error(p);return f.blob()};
+ WF=WF||await Promise.all([['Markazi Text SemiBold','markazi'],['IBM Plex Sans Arabic','plex']].map(async([name,f])=>({name,b:await bytes(await get(`fonts/word/${f}.ttf`))}))).catch(e=>{WF=null;throw e});await fonts();
+ await Promise.all([...new Set(used({sec}))].map(async i=>{const b=await get('/api/img/'+encodeURIComponent(i)+q),o=URL.createObjectURL(b);raw[i]=await bytes(b);await loadPic(i,o);if(!pics[i])throw Error('img')}));
+ const em=await get(B0.em),eo=URL.createObjectURL(em);await loadPic('wl',eo);const lp=pics.wl,lk=Math.min(62/lp.naturalWidth,60/lp.naturalHeight),logo={png:1,w:lp.naturalWidth*lk,h:lp.naturalHeight*lk,b:await bytes(em)};
+ /* the layout of this issue, worked out without a pause so that the open screen never sees it */
+ const keep=[S,BR,RO];let L,a,z;try{BR=B0;RO=true;S={...empty(),issue:s.issue,month:s.month,sec};a=A();z=Z();L=SEC.map((_,i)=>secPages(i,false))}finally{[S,BR,RO]=keep}
+ const l=LG(),ar=l=='ar',hex=c=>{const g=document.createElement('canvas').getContext('2d');g.fillStyle=c;return g.fillStyle.slice(1).toUpperCase()},out=[];
+ for(const[i,G]of L.entries()){if(!G.length)continue;const t=SEC[i][l],h=mw(t,ar?`600 76px ${FH}`:`600 60px ${FH}`)/2+34,w=CW/2-h+9,p=G[0],caps=p.ps.filter(x=>x.cap).length,R=p.R,ph=R.length?Math.max(...R.map(r=>r.y+r.h))-TOP:0,over=(caps?34*new Set(R.map(r=>r.y)).size:0)+(G.length>1?0:Math.max(0,44-(BOT-8-p.end))),k=ph?Math.max(.6,1-over/ph):1,rows=new Map;
+  R.forEach((r,j)=>{const y=Math.round(r.y);rows.set(y,[...rows.get(y)||[],{x:r.x,w:r.w*k,h:r.h*k,b:raw[p.ps[j].img],cap:p.ps[j].cap.trim()}])});const x=sec[i],end=l=>{const ts=p.fs*(l=='ar'?2.1:1.8);return Math.max(0,HW-balW(x[l+'T'],`600 ${ts}px ${FH}`,HW)-8)};
+  out.push({h:t,left:await part(w,20,g=>{hair(g,0,9.25,w-9);orn(g,w-9,10,9)}),right:await part(w,20,g=>{hair(g,9,9.25,w-9);orn(g,9,10,9)}),rows:[...rows.values()].map(v=>v.sort((m,n)=>m.x-n.x)),story:SEC[i].t?{fs:p.fs,ar:{t:x.arT,b:x.ar,end:end('ar')},en:{t:x.enT,b:x.en,end:end('en')}}:null})}
+ if(!out.length)throw Error('empty');for(const i in pics)if(!had.has(i)){URL.revokeObjectURL(pics[i].src);delete pics[i]}
+ const no=iname(s.issue);return{blob:WORD.word({ar,a:hex(a),z:hex(z),name:ar?'جريدة المدرسة':'School Newspaper',issue:`${no} · ${mlab(s.month)}`,foot:[B0.school,B0.sub].filter(Boolean).join(' · '),logo,rule:await part(CW,24,g=>rule(g,0,11,CW)),fonts:WF,secs:out}),name:safe(`${full(u)} - ${no} - ${mlab(s.month)}.docx`)}}
 async function saveWord(list,b){b.disabled=true;say(tr("جارٍ تجهيز ملف Word…"));try{const F=[];for(const[id,u]of list)F.push(await toWord(id,u));
  if(F.length==1)dl(F[0].blob,F[0].name);else{const Z=[];for(const f of F)Z.push([f.name,new Uint8Array(await f.blob.arrayBuffer())]);dl(WORD.zip(Z),safe(`${tr("الإصدارات المعتمدة")} - ${mlab(M0)}.zip`))}say(tr("الملف جاهز."))}catch(e){console.error(e);say(tr("لم يكتمل التنزيل. يُرجى المحاولة مرة أخرى."))}b.disabled=false}
 async function save(kind,b){b.disabled=true;say(tr("جارٍ تجهيز الجريدة…"));const fn=[LG()=='en'?S.nameEn:S.name,iname(S.issue,LG()),[S.school,S.branch].filter(Boolean).join(' '),mon(S.month,LG())].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]/g,' ');
